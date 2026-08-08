@@ -2,6 +2,7 @@ import { requireAgent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
+import { Badge } from "@/components/ui/badge";
 import {
   Search, User, Mail, Phone, CheckCircle, XCircle,
   Hash, ChevronRight, Wallet,
@@ -35,6 +36,7 @@ async function searchUsers(q: string) {
       emailVerified: true,
       walletBalanceMinor: true,
       createdAt: true,
+      role: true,
       _count: { select: { bookings: true } },
     },
   });
@@ -59,6 +61,7 @@ export default async function AgentUsersPage({
         </div>
       </div>
 
+      {/* Search form */}
       <form method="GET" className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -81,6 +84,7 @@ export default async function AgentUsersPage({
         </button>
       </form>
 
+      {/* Results */}
       {q && users.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-800 py-14 text-center">
           <User className="mx-auto h-8 w-8 text-slate-600 mb-3" />
@@ -109,10 +113,12 @@ export default async function AgentUsersPage({
                 href={`/agent/users/${u.id}`}
                 className="flex items-center gap-4 px-4 py-3.5 bg-slate-900 hover:bg-slate-800 transition-colors"
               >
+                {/* Avatar */}
                 <div className="w-9 h-9 rounded-full bg-blue-600/20 flex items-center justify-center shrink-0 text-blue-400 font-extrabold text-sm">
                   {u.fullName.charAt(0).toUpperCase()}
                 </div>
 
+                {/* Main info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-sm text-white">{u.fullName}</span>
@@ -146,10 +152,9 @@ export default async function AgentUsersPage({
                   </div>
                 </div>
 
+                {/* Right side stats */}
                 <div className="shrink-0 text-right hidden sm:block">
-                  <p className="text-xs text-slate-300 font-semibold">
-                    {u._count.bookings} booking{u._count.bookings !== 1 ? "s" : ""}
-                  </p>
+                  <p className="text-xs text-slate-300 font-semibold">{u._count.bookings} booking{u._count.bookings !== 1 ? "s" : ""}</p>
                   <p className="text-xs text-slate-500 flex items-center justify-end gap-1 mt-0.5">
                     <Wallet className="h-3 w-3" />
                     ₹{(u.walletBalanceMinor / 100).toFixed(0)}

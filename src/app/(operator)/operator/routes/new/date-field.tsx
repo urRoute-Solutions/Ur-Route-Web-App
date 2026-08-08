@@ -36,14 +36,16 @@ export function DateField({
   optional,
   helperText,
   error,
+  required,
 }: {
-  label: string;
+  label?: string;
   value: string; // "YYYY-MM-DD" or ""
   onChange: (v: string) => void;
   minDate?: string; // "YYYY-MM-DD"
   optional?: boolean;
   helperText?: string;
   error?: string;
+  required?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -86,9 +88,7 @@ export function DateField({
 
   return (
     <div ref={ref} className="relative space-y-1.5">
-      <Label>
-        {label} {optional && <span className="text-muted-foreground font-normal">(optional)</span>}
-      </Label>
+      {label && <Label>{label} {optional && <span className="text-muted-foreground font-normal">(optional)</span>}</Label>}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

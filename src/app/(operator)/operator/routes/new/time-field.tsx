@@ -27,11 +27,13 @@ export function TimeField({
   value,
   onChange,
   error,
+  required,
 }: {
-  label: string;
+  label?: string;
   value: string; // "HH:mm" 24h, or ""
   onChange: (v: string) => void;
   error?: string;
+  required?: boolean;
 }) {
   const [hh, mm] = value ? value.split(":") : ["", ""];
   const initial = hh ? to12Hour(parseInt(hh, 10)) : { h12: NaN, period: "AM" as Period };
@@ -54,7 +56,7 @@ export function TimeField({
 
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      {label && <Label>{label}</Label>}
       <div
         className={cn(
           "flex items-center gap-2 rounded-md border border-input bg-transparent px-3 py-1 shadow-sm focus-within:ring-1 focus-within:ring-ring",
