@@ -53,28 +53,28 @@ function PlaceInput({
   }, []);
 
   return (
-    <div ref={ref} className="relative flex-1 min-w-[140px]">
+    <div ref={ref} className="relative flex-1 min-w-[150px]">
       <MapPin className={cn(
-        "absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none",
-        icon === "origin" ? "text-primary" : "text-muted-foreground"
+        "absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none",
+        icon === "origin" ? "text-emerald-500" : "text-rose-500"
       )} />
       <Input
         placeholder={placeholder} value={value}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        className="pl-8 h-10 text-sm" required autoComplete="off"
+        className="pl-10 h-14 rounded-2xl bg-white border-none shadow-[0_4px_15px_-5px_rgba(0,0,0,0.05)] focus-visible:ring-[#08254B] text-base font-bold text-[#08254B]" required autoComplete="off"
       />
       {open && suggestions.length > 0 && (
-        <div className="absolute top-full mt-1 left-0 right-0 z-50 bg-white dark:bg-card border border-border rounded-xl shadow-xl overflow-hidden">
+        <div className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 bg-white border rounded-2xl shadow-2xl overflow-hidden" style={{ borderColor: "#EAD8B6" }}>
           {suggestions.map((place) => (
             <button key={place} type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { onChange(place); setOpen(false); }}
               className={cn(
-                "w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left hover:bg-muted transition-colors",
-                value === place && "bg-primary/5 text-primary font-semibold"
+                "w-full flex items-center gap-3 px-5 py-3.5 text-sm font-semibold text-left transition-colors",
+                value === place ? "bg-[#FFF8EE] text-[#08254B]" : "hover:bg-gray-50 text-gray-600 hover:text-[#08254B]"
               )}>
-              <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <MapPin className="h-4 w-4 text-gray-400 shrink-0" />
               {place}
             </button>
           ))}
@@ -84,13 +84,6 @@ function PlaceInput({
   );
 }
 
-const LEVEL_META: Record<string, { tag: string; color: string; bg: string; ring: string; label: string }> = {
-  LEVEL_1: { tag: "L1", label: "Level 1", color: "text-slate-700 dark:text-slate-300",  bg: "bg-slate-100 dark:bg-slate-800",    ring: "ring-slate-300 dark:ring-slate-600" },
-  LEVEL_2: { tag: "L2", label: "Level 2", color: "text-blue-700 dark:text-blue-300",    bg: "bg-blue-50 dark:bg-blue-900/30",    ring: "ring-blue-300 dark:ring-blue-600" },
-  LEVEL_3: { tag: "L3", label: "Level 3", color: "text-purple-700 dark:text-purple-300",bg: "bg-purple-50 dark:bg-purple-900/30", ring: "ring-purple-300 dark:ring-purple-600" },
-  LEVEL_4: { tag: "L4", label: "Level 4", color: "text-amber-700 dark:text-amber-300",  bg: "bg-amber-50 dark:bg-amber-900/30",  ring: "ring-amber-300 dark:ring-amber-600" },
-};
-
 function discountText(o: TripOffer): string {
   if (o.discountType === "PERCENTAGE" && o.percentage) return `${o.percentage}% off every booking`;
   if (o.discountType === "FLAT" && o.flatAmountMinor) return `₹${(o.flatAmountMinor / 100).toFixed(0)} flat off every booking`;
@@ -98,11 +91,11 @@ function discountText(o: TripOffer): string {
 }
 
 function OperatorAvatar({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
-  if (logoUrl) return <img src={logoUrl} alt={name} className="w-10 h-10 rounded-xl object-contain border border-border bg-white" />;
+  if (logoUrl) return <img src={logoUrl} alt={name} className="w-12 h-12 rounded-2xl object-contain bg-white shrink-0 shadow-sm" style={{ border: "1px solid #EAD8B6" }} />;
   const initials = name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
   return (
-    <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
-      <span className="text-xs font-extrabold text-white">{initials}</span>
+    <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-inner" style={{ backgroundColor: "#08254B" }}>
+      <span className="text-sm font-black text-[#F6B21A]">{initials}</span>
     </div>
   );
 }
@@ -133,13 +126,13 @@ function WaitlistButton({ tripId }: { tripId: string }) {
   }
 
   if (joined) return (
-    <div className="flex items-center gap-1.5 text-sm font-semibold text-amber-600 dark:text-amber-400">
-      <Clock className="h-4 w-4" /> On waitlist
+    <div className="flex items-center gap-1.5 text-sm font-black text-[#08254B] bg-[#F6B21A]/20 px-4 py-2 rounded-xl border border-[#F6B21A]/30">
+      <Clock className="h-4 w-4 text-[#F6B21A]" /> On waitlist
     </div>
   );
 
   return (
-    <Button variant="outline" size="lg" onClick={join} disabled={loading} className="font-semibold gap-2 px-6">
+    <Button variant="outline" size="lg" onClick={join} disabled={loading} className="font-black gap-2 px-6 h-12 rounded-xl hover:bg-[#FFF8EE] border-[#EAD8B6]">
       <Clock className="h-4 w-4" /> {loading ? "Joining..." : "Join Waitlist"}
     </Button>
   );
@@ -160,111 +153,120 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
   const seatsUrgent = seatsLeft <= 5;
 
   return (
-    <div className="bg-white dark:bg-card border border-border rounded-xl overflow-hidden hover:shadow-md hover:border-primary/20 transition-all">
-      <div className="h-0.5 bg-gradient-to-r from-action via-action/60 to-transparent" />
-      <div className="p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
+    <div className="bg-white rounded-[2rem] overflow-hidden hover:shadow-xl transition-all group duration-300 relative" style={{ border: "1px solid #EAD8B6" }}>
+      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#F6B21A] via-[#F6B21A]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="p-6 md:p-8">
+        <div className="flex items-start sm:items-center justify-between mb-6 flex-col sm:flex-row gap-4">
+          <div className="flex items-center gap-4">
             <OperatorAvatar name={trip.operator.name} logoUrl={trip.operator.logoUrl} />
             <div>
-              <p className="font-bold text-sm">{trip.operator.name}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="font-black text-lg text-[#08254B] leading-tight">{trip.operator.name}</p>
+              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mt-0.5">
                 {trip.seatType === "SLEEPER" ? "AC Sleeper" : "AC Seater"} · {trip.layout} · {trip.busName}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 rounded-full">
-            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300">{trip.operator.rating.toFixed(1)}</span>
+          <div className="flex items-center gap-1.5 bg-[#FFF8EE] px-3.5 py-1.5 rounded-xl" style={{ border: "1px solid #EAD8B6" }}>
+            <Star className="h-3.5 w-3.5 fill-[#F6B21A] text-[#F6B21A]" />
+            <span className="text-xs font-black text-[#08254B]">{trip.operator.rating.toFixed(1)}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 mb-4">
-          <div className="text-left">
-            <p className="text-2xl font-extrabold tracking-tight">{depStr}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{trip.route.origin}</p>
+        <div className="flex items-center gap-3 md:gap-5 mb-6">
+          <div className="text-left min-w-16 md:min-w-20 shrink-0">
+            <p className="text-2xl md:text-3xl font-black tracking-tighter" style={{ color: "#08254B" }}>{depStr}</p>
+            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mt-1 truncate">{trip.route.origin}</p>
           </div>
-          <div className="flex-1 flex flex-col items-center gap-1">
-            <p className="text-xs font-semibold text-muted-foreground">{hours}h {mins}m</p>
+          
+          <div className="flex-1 flex flex-col items-center gap-1.5">
+            <p className="text-xs font-black text-gray-400">{hours}h {mins}m</p>
             <div className="relative w-full flex items-center">
-              <div className="h-px flex-1 bg-border" />
-              <div className="mx-2 w-5 h-5 rounded-full bg-muted border border-border flex items-center justify-center shrink-0">
-                <Bus className="h-2.5 w-2.5 text-primary" />
+              <div className="h-px flex-1 bg-gray-200" />
+              <div className="mx-2 w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0 z-10 shadow-sm" style={{ border: "1px solid #EAD8B6" }}>
+                <Bus className="h-3.5 w-3.5" style={{ color: "#F6B21A" }} />
               </div>
-              <div className="h-px flex-1 bg-border" />
+              <div className="h-px flex-1 bg-gray-200" />
             </div>
-            {trip.route.distanceKm && <p className="text-[10px] text-muted-foreground">{trip.route.distanceKm} km</p>}
+            {trip.route.distanceKm && <p className="text-[10px] font-bold text-gray-400">{trip.route.distanceKm} km</p>}
           </div>
-          <div className="text-right">
-            <p className="text-2xl font-extrabold tracking-tight">{arrStr}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{trip.route.destination}</p>
+          
+          <div className="text-right min-w-16 md:min-w-20 shrink-0">
+            <p className="text-2xl md:text-3xl font-black tracking-tighter" style={{ color: "#08254B" }}>{arrStr}</p>
+            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mt-1 truncate">{trip.route.destination}</p>
           </div>
         </div>
 
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className={cn("text-[11px] font-bold",
-              seatsUrgent ? "text-red-600 dark:text-red-400" : seatsLeft <= 15 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+        <div className="mb-4 bg-gray-50 rounded-xl p-3 border border-gray-100">
+          <div className="flex items-center justify-between mb-2">
+            <span className={cn("text-[11px] font-black uppercase tracking-widest",
+              seatsUrgent ? "text-red-600" : seatsLeft <= 15 ? "text-amber-600" : "text-emerald-600"
             )}>
-              {seatsUrgent ? `Only ${seatsLeft} seat${seatsLeft !== 1 ? "s" : ""} left!` : `${seatsLeft} / ${seatsTotal} seats available`}
+              {seatsUrgent ? `Hurray! Only ${seatsLeft} seat${seatsLeft !== 1 ? "s" : ""} left` : `${seatsLeft} available / ${seatsTotal} total`}
             </span>
-            <span className="text-[11px] text-muted-foreground">{seatsPct}% free</span>
+            <span className="text-[11px] font-bold text-gray-400">{seatsPct}% Free</span>
           </div>
-          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-            <div className={cn("h-full rounded-full transition-all",
-              seatsUrgent ? "bg-red-500" : seatsLeft <= 15 ? "bg-amber-400" : "bg-emerald-500"
+          <div className="h-2 rounded-full bg-white border border-gray-200 overflow-hidden relative">
+            <div className={cn("absolute top-0 bottom-0 left-0 rounded-full transition-all duration-1000",
+              seatsUrgent ? "bg-red-500" : seatsLeft <= 15 ? "bg-amber-400" : "bg-emerald-400"
             )} style={{ width: `${seatsPct}%` }} />
           </div>
         </div>
 
         {amenities.length > 0 && (
-          <div className="flex items-center gap-1.5 mb-4 flex-wrap">
+          <div className="flex items-center gap-2 mb-6 flex-wrap">
             {amenities.slice(0, 5).map((a) => (
-              <span key={a} className="text-[11px] text-muted-foreground px-2 py-0.5 rounded-full bg-muted/60 border border-border/50">{a}</span>
+              <span key={a} className="text-[10px] font-bold uppercase tracking-widest text-gray-500 px-3 py-1 rounded-lg bg-white shadow-sm" style={{ border: "1px solid #EAD8B6" }}>{a}</span>
             ))}
           </div>
         )}
 
-        <div className="pt-3 border-t border-border space-y-3">
-          {trip.offers[0] && (
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary/90 to-action px-4 py-3 flex items-center justify-between gap-3">
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -skew-x-12 translate-x-[-200%] animate-[shimmer_2.5s_infinite]" />
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <Gift className="h-3 w-3 text-white/80" />
-                  <p className="text-white/80 text-[10px] font-bold uppercase tracking-widest">Loyalty Deal</p>
+        <div className="pt-6 mt-2 flex flex-col md:flex-row md:items-end justify-between gap-5" style={{ borderTop: "1px dashed #EAD8B6" }}>
+          {/* Discount / Price Left Side */}
+          <div className="space-y-4 flex-1">
+            {trip.offers[0] && (
+              <div className="relative overflow-hidden rounded-xl py-4 px-5 flex items-center justify-between gap-3 shadow-inner" style={{ backgroundColor: "#08254B", backgroundImage: "radial-gradient(#143666 1px, transparent 1px)", backgroundSize: "8px 8px" }}>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -skew-x-12 translate-x-[-200%] animate-[shimmer_3s_infinite]" />
+                <div>
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <Gift className="h-4 w-4" style={{ color: "#F6B21A" }} />
+                    <p className="text-[11px] font-black uppercase tracking-widest shadow-sm" style={{ color: "#F6B21A" }}>UrRoute Loyalty Deal</p>
+                  </div>
+                  <p className="text-white font-black text-xl md:text-2xl leading-tight tracking-tight mt-1">
+                    {trip.offers[0].discountType === "PERCENTAGE"
+                      ? `${trip.offers[0].percentage}% OFF`
+                      : `₹${((trip.offers[0].flatAmountMinor ?? 0) / 100).toFixed(0)} OFF`}
+                  </p>
+                  <p className="text-white/60 font-semibold text-[10px] mt-1.5 pr-2">
+                    {trip.offers[0].title}
+                    {trip.offers[0].maxCapMinor ? ` · up to ₹${(trip.offers[0].maxCapMinor / 100).toFixed(0)}` : ""}
+                    {trip.offers[0].groupBonusPerHead > 0 ? ` · +${trip.offers[0].groupBonusPerHead}% per guest` : ""}
+                  </p>
                 </div>
-                <p className="text-white font-black text-2xl leading-tight">
-                  {trip.offers[0].discountType === "PERCENTAGE"
-                    ? `${trip.offers[0].percentage}% OFF`
-                    : `₹${((trip.offers[0].flatAmountMinor ?? 0) / 100).toFixed(0)} OFF`}
-                </p>
-                <p className="text-white/70 text-[11px] mt-0.5">
-                  {trip.offers[0].title}
-                  {trip.offers[0].maxCapMinor ? ` · up to ₹${(trip.offers[0].maxCapMinor / 100).toFixed(0)}` : ""}
-                  {trip.offers[0].groupBonusPerHead > 0 ? ` · +${trip.offers[0].groupBonusPerHead}% per guest` : ""}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-white/60 text-[10px]">Sign in to unlock</p>
-                <div className="flex items-center gap-1 mt-1">
-                  {["L1","L2","L3","L4"].map((l, i) => (
-                    <div key={l} className={`rounded-full text-[9px] font-black px-1.5 py-0.5 ${i === 0 ? "bg-white text-primary" : "bg-white/20 text-white/60"}`}>{l}</div>
-                  ))}
+                <div className="text-right shrink-0 border-l border-white/10 pl-5 py-1">
+                  <p className="text-[#F6B21A]/70 text-[9px] font-black uppercase tracking-widest mb-1.5">To Unlock</p>
+                  <div className="flex items-center justify-end gap-1.5">
+                    {["L1","L2","L3","L4"].map((l, i) => (
+                      <div key={l} className={`rounded-sm text-[9px] font-black px-1.5 py-0.5 ${i === 0 ? "bg-[#F6B21A] text-[#08254B]" : "bg-white/10 text-white/40"}`}>{l}</div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-4">
+            )}
             <div>
-              <p className="text-2xl font-extrabold text-foreground">₹{(trip.basePriceMinor / 100).toFixed(0)}</p>
-              <p className="text-[10px] text-muted-foreground">per seat · before discount</p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-4xl font-black tracking-tighter" style={{ color: "#08254B" }}>₹{(trip.basePriceMinor / 100).toFixed(0)}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">per seat</p>
+              </div>
+              <p className="text-[11px] font-semibold text-gray-400 mt-1">Base price before loyalty discounts applied</p>
             </div>
+          </div>
+          
+          {/* CTA Right Side */}
+          <div className="shrink-0 flex items-center justify-end mt-2 md:mt-0">
             {seatsLeft > 0 ? (
-              <Link href={`/book/${trip.id}`}>
-                <Button variant="action" size="lg" className="font-black gap-2 px-8 text-base">
-                  Book Now <ArrowRight className="h-4 w-4" />
+              <Link href={`/book/${trip.id}`} className="w-full md:w-auto">
+                <Button className="w-full md:w-auto font-black gap-2 px-10 h-14 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all rounded-2xl text-base ring-4 ring-transparent hover:ring-[#F6B21A]/20" style={{ backgroundColor: "#F6B21A", color: "#08254B" }}>
+                  Book Now <ArrowRight className="h-5 w-5" />
                 </Button>
               </Link>
             ) : (
@@ -315,8 +317,8 @@ function FavoriteRouteButton({
 
   return (
     <button onClick={toggle} disabled={busy} title={isFav ? "Remove from favourites" : "Save route"}
-      className="p-1 rounded-full transition-colors hover:bg-muted">
-      <Star className={cn("h-4 w-4 transition-colors", isFav ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40 hover:text-amber-400")} />
+      className="p-2 rounded-full transition-all hover:bg-[#FFF8EE] shadow-sm bg-white" style={{ border: "1px solid #EAD8B6" }}>
+      <Star className={cn("h-4 w-4 transition-colors", isFav ? "fill-[#F6B21A] text-[#F6B21A]" : "text-gray-300 hover:text-[#F6B21A]")} />
     </button>
   );
 }
@@ -344,7 +346,6 @@ function SearchPageInner() {
       .then((j) => { if (j.data) setPlaces(j.data); })
       .catch(() => {});
 
-    // Silently skipped if not logged in (401 returns null)
     fetch("/api/favorites/routes")
       .then((r) => r.ok ? r.json() : null)
       .then((j) => {
@@ -405,26 +406,28 @@ function SearchPageInner() {
   const filterCount = depWindows.size + (sortKey !== "price-asc" ? 1 : 0);
 
   const FilterPanel = () => (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">Sort by</p>
-        <div className="space-y-1">
+        <p className="text-[10px] font-black uppercase tracking-widest text-[#08254B] mb-4">Sort by</p>
+        <div className="space-y-2">
           {(["price-asc", "price-desc", "duration"] as SortKey[]).map((k) => (
-            <label key={k} className="flex items-center gap-2 cursor-pointer text-sm py-0.5">
-              <input type="radio" name="sort" checked={sortKey === k} onChange={() => setSortKey(k)} className="accent-primary" />
+            <label key={k} className="flex items-center gap-3 cursor-pointer text-sm font-bold text-gray-600 hover:text-[#08254B] transition-colors py-1">
+              <input type="radio" name="sort" checked={sortKey === k} onChange={() => setSortKey(k)} className="w-4 h-4 accent-[#F6B21A]" />
               {{ "price-asc": "Price: Low to High", "price-desc": "Price: High to Low", duration: "Duration: Shortest" }[k]}
             </label>
           ))}
         </div>
       </div>
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">Departure Time</p>
-        <div className="space-y-1">
+        <p className="text-[10px] font-black uppercase tracking-widest text-[#08254B] mb-4">Departure Time</p>
+        <div className="space-y-2">
           {DEP_WINDOWS.map(({ key, label, range }) => (
-            <label key={key} className="flex items-center gap-2 cursor-pointer text-sm py-0.5">
-              <input type="checkbox" checked={depWindows.has(key)} onChange={() => toggleWindow(key)} className="accent-primary rounded" />
-              <span>{label}</span>
-              <span className="text-muted-foreground text-xs ml-auto">{range}</span>
+            <label key={key} className="flex items-center justify-between cursor-pointer text-sm font-bold text-gray-600 hover:text-[#08254B] transition-colors py-1 group">
+              <div className="flex items-center gap-3">
+                <input type="checkbox" checked={depWindows.has(key)} onChange={() => toggleWindow(key)} className="w-4 h-4 rounded-sm accent-[#F6B21A]" />
+                <span>{label}</span>
+              </div>
+              <span className="text-gray-400 text-xs font-semibold">{range}</span>
             </label>
           ))}
         </div>
@@ -433,38 +436,41 @@ function SearchPageInner() {
   );
 
   return (
-    <div className="min-h-screen">
-      <div className="bg-white dark:bg-card border-b border-border shadow-sm sticky top-16 z-30">
-        <div className="container py-3">
-          <form onSubmit={handleSearch} className="flex flex-wrap gap-2 items-end">
+    <div className="min-h-screen bg-[#FFF8EE]">
+      {/* Updated Header / Search Bar container */}
+      <div className="bg-[#08254B] shadow-2xl border-b border-[#08254B] pb-8 pt-[104px] relative z-10">
+        <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+        <div className="container relative z-10 px-4 md:px-8">
+          <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4 items-center justify-center p-3 rounded-[2rem] bg-white/10 backdrop-blur-md shadow-xl border border-white/20">
             <PlaceInput value={origin} onChange={setOrigin} placeholder="From" places={allPlaces} icon="origin" />
             <button type="button" onClick={handleSwap}
-              className="h-10 w-10 shrink-0 rounded-lg border border-border bg-muted flex items-center justify-center hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-colors">
+              className="h-10 w-10 shrink-0 rounded-full border-2 border-[#143666] bg-[#08254B] flex items-center justify-center text-white hover:bg-[#F6B21A] hover:text-[#08254B] hover:border-[#F6B21A] transition-all shadow-md">
               <ArrowLeftRight className="h-4 w-4" />
             </button>
             <PlaceInput value={destination} onChange={setDestination} placeholder="To" places={allPlaces} icon="destination" />
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 text-sm w-auto" required />
-            <Button type="submit" variant="action" disabled={loading} className="h-10 gap-1.5 font-semibold shrink-0">
-              <Search className="h-3.5 w-3.5" /> {loading ? "Searching…" : "Search"}
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-14 rounded-2xl bg-white text-base font-bold text-[#08254B] w-full md:w-auto border-none shadow-[0_4px_15px_-5px_rgba(0,0,0,0.05)] focus-visible:ring-[#08254B]" required />
+            <Button type="submit" disabled={loading} className="w-full md:w-auto h-14 px-8 rounded-2xl font-black text-[#08254B] shadow-lg hover:shadow-xl hover:scale-105 transition-all text-base flex-shrink-0" style={{ backgroundColor: "#F6B21A" }}>
+              <Search className="h-5 w-5 mr-1" /> {loading ? "Searching…" : "Search"}
             </Button>
+            
             <button type="button" onClick={() => setShowMobileFilters(!showMobileFilters)}
-              className={cn("md:hidden h-10 px-3 rounded-lg border flex items-center gap-1.5 text-sm font-medium transition-colors",
-                filterCount > 0 ? "border-primary text-primary bg-primary/5" : "border-border text-muted-foreground bg-muted")}>
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-              {filterCount > 0 && <span className="bg-primary text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">{filterCount}</span>}
+              className={cn("md:hidden h-14 w-full rounded-2xl border-2 flex items-center justify-center gap-2 font-black transition-all text-base",
+                filterCount > 0 ? "border-[#F6B21A] text-[#F6B21A] bg-[#F6B21A]/10" : "border-white/20 text-white bg-transparent")}>
+              <SlidersHorizontal className="h-5 w-5" /> Filters
+              {filterCount > 0 && <span className="bg-[#F6B21A] text-[#08254B] rounded-full w-5 h-5 flex items-center justify-center ml-1">{filterCount}</span>}
             </button>
           </form>
         </div>
       </div>
 
-      <div className="container py-6">
-        <div className="flex gap-6 items-start">
-          <aside className="hidden md:block w-56 shrink-0 sticky top-32">
-            <div className="bg-white dark:bg-card border border-border rounded-xl p-5">
-              <div className="flex items-center justify-between mb-5">
-                <p className="font-bold text-sm">Filters</p>
+      <div className="container py-10">
+        <div className="flex gap-8 items-start">
+          <aside className="hidden md:block w-72 shrink-0 sticky top-36">
+            <div className="bg-white rounded-[2rem] p-8 shadow-sm hover:shadow-md transition-shadow" style={{ border: "1px solid #EAD8B6" }}>
+              <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-100">
+                <p className="font-black text-xl text-[#08254B]">Filters</p>
                 {filterCount > 0 && (
-                  <button onClick={() => { setSortKey("price-asc"); setDepWindows(new Set()); }} className="text-xs text-primary hover:underline font-medium">
+                  <button onClick={() => { setSortKey("price-asc"); setDepWindows(new Set()); }} className="text-[11px] font-bold uppercase tracking-widest text-[#F6B21A] hover:underline">
                     Clear all
                   </button>
                 )}
@@ -473,58 +479,70 @@ function SearchPageInner() {
             </div>
           </aside>
 
-          <div className="flex-1 min-w-0 space-y-4">
+          <div className="flex-1 min-w-0 space-y-6">
             {showMobileFilters && (
-              <div className="md:hidden bg-white dark:bg-card border border-border rounded-xl p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="font-bold text-sm">Filters</p>
-                  <button onClick={() => setShowMobileFilters(false)} className="text-muted-foreground"><X className="h-4 w-4" /></button>
+              <div className="md:hidden bg-white rounded-3xl p-6 shadow-xl mb-6" style={{ border: "1px solid #EAD8B6" }}>
+                <div className="flex items-center justify-between mb-6">
+                  <p className="font-black text-xl text-[#08254B]">Filters</p>
+                  <button onClick={() => setShowMobileFilters(false)} className="text-gray-400 hover:text-[#08254B] p-2 bg-gray-50 rounded-full"><X className="h-4 w-4" /></button>
                 </div>
                 <FilterPanel />
               </div>
             )}
 
             {loading && (
-              <div className="flex justify-center py-16">
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <Bus className="h-5 w-5 animate-pulse" />
-                  <span className="text-sm font-medium animate-pulse">Searching buses…</span>
+              <div className="flex justify-center py-24">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center animate-bounce shadow-md" style={{ border: "1px solid #EAD8B6" }}>
+                    <Bus className="h-8 w-8 text-[#F6B21A]" />
+                  </div>
+                  <span className="text-sm font-black text-[#08254B] uppercase tracking-widest animate-pulse">Finding best routes...</span>
                 </div>
               </div>
             )}
 
             {!loading && !searched && (
-              <div className="text-center py-16 space-y-3">
-                <Bus className="h-10 w-10 mx-auto text-muted-foreground/30" />
-                <p className="font-bold text-lg">Ready to roll?</p>
-                <p className="text-sm text-muted-foreground">Enter origin, destination and date above to see available buses.</p>
+              <div className="text-center py-32 space-y-4 bg-white rounded-[2.5rem] shadow-sm flex flex-col items-center justify-center" style={{ border: "1px dashed #EAD8B6" }}>
+                <div className="w-20 h-20 bg-[#FFF8EE] rounded-3xl flex items-center justify-center">
+                  <Bus className="h-10 w-10 text-[#F6B21A]/50" />
+                </div>
+                <div>
+                  <p className="font-black text-3xl text-[#08254B] mb-2">Ready to roll?</p>
+                  <p className="text-sm font-bold text-gray-500 max-w-sm mx-auto">Enter an origin, destination, and date above to see our incredibly rewarding bus routes.</p>
+                </div>
               </div>
             )}
 
             {!loading && searched && results.length === 0 && (
-              <div className="text-center py-16 space-y-3">
-                <Bus className="h-10 w-10 mx-auto text-muted-foreground/30" />
-                <p className="font-bold text-lg">No buses found</p>
-                <p className="text-sm text-muted-foreground">Looks like the bus just left. Try a different date or route.</p>
+              <div className="text-center py-32 space-y-4 bg-white rounded-[2.5rem] shadow-sm flex flex-col items-center justify-center" style={{ border: "1px dashed #EAD8B6" }}>
+                <div className="w-20 h-20 bg-gray-50 rounded-3xl flex items-center justify-center">
+                  <Search className="h-10 w-10 text-gray-300" />
+                </div>
+                <div>
+                  <p className="font-black text-3xl text-[#08254B] mb-2">No buses found</p>
+                  <p className="text-sm font-bold text-gray-500 max-w-sm mx-auto">Looks like there are no buses for this route on the selected date. Try searching a different date!</p>
+                </div>
               </div>
             )}
 
             {!loading && filtered.length > 0 && (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold">{filtered.length} bus{filtered.length !== 1 ? "es" : ""} found</p>
+              <div className="flex items-center justify-between bg-white px-6 py-4 rounded-2xl shadow-sm mb-2" style={{ border: "1px solid #EAD8B6" }}>
+                <div className="flex items-center gap-3">
+                  <div className="bg-[#F6B21A] text-[#08254B] text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
+                    {filtered.length} Buses
+                  </div>
                   {origin && destination && (
                     <FavoriteRouteButton origin={origin} destination={destination} favorites={favoriteRoutes} onToggle={handleFavToggle} />
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+                <p className="text-xs font-black uppercase tracking-widest text-[#08254B]">
+                  {new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long" })}
                 </p>
               </div>
             )}
 
             {!loading && filtered.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-6 pb-20">
                 {filtered.map((trip) => (
                   <TripCard key={trip.id} trip={trip} />
                 ))}
@@ -540,9 +558,8 @@ function SearchPageInner() {
 export default function SearchPage() {
   return (
     <Suspense fallback={
-      <div className="flex justify-center items-center py-32 text-muted-foreground">
-        <Bus className="h-5 w-5 animate-pulse mr-2" />
-        <span className="text-sm animate-pulse">Loading…</span>
+      <div className="flex justify-center items-center py-32 bg-[#FFF8EE] min-h-screen">
+        <Bus className="h-8 w-8 animate-pulse text-[#F6B21A]" />
       </div>
     }>
       <SearchPageInner />

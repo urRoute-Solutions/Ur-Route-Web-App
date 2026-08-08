@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bus, CheckCircle } from "lucide-react";
+import { Bus, CheckCircle2 } from "lucide-react";
 
 export const metadata: Metadata = { title: "urRoute — Sign in" };
 
@@ -12,62 +12,69 @@ const HIGHLIGHTS = [
 ];
 
 const LEVELS = [
-  { code: "L1", name: "Welcome", color: "bg-slate-500/30 text-slate-200 border border-slate-500/30" },
-  { code: "L2", name: "Stay",    color: "bg-blue-500/30 text-blue-200 border border-blue-500/30" },
-  { code: "L3", name: "Loyalty", color: "bg-purple-500/30 text-purple-200 border border-purple-500/30" },
-  { code: "L4", name: "Champion",color: "bg-amber-500/30 text-amber-200 border border-amber-500/30" },
+  { code: "L1", name: "Welcome", color: "bg-slate-400/10 text-slate-200 border-slate-400/30" },
+  { code: "L2", name: "Stay",    color: "bg-blue-400/10 text-blue-300 border-blue-400/30" },
+  { code: "L3", name: "Loyalty", color: "bg-purple-400/10 text-purple-300 border-purple-400/30" },
+  { code: "L4", name: "Champion",color: "bg-orange-400/10 text-[#F6B21A] border-[#F6B21A]/40" },
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex">
-      {/* ── Left panel: dark navy brand ──────────────────────── */}
-      <div className="hidden lg:flex lg:w-[42%] shrink-0 bg-sidebar flex-col justify-between p-10">
+    <div className="min-h-screen flex bg-[#FFF8EE]">
+      {/* ── Left panel: Premium Navy Brand ──────────────────────── */}
+      <div className="hidden lg:flex lg:w-[45%] shrink-0 flex-col justify-between p-12 relative overflow-hidden" 
+           style={{ backgroundColor: "#08254B" }}>
+        
+        {/* Subtle background texture */}
+        <div className="absolute inset-0 pointer-events-none opacity-5"
+          style={{ backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
 
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-sidebar-active flex items-center justify-center transition-transform group-hover:scale-105">
-            <Bus className="h-5 w-5 text-white" />
-          </div>
-          <span className="text-xl font-extrabold text-white tracking-tight">urRoute</span>
+        <Link href="/" className="relative z-10 flex flex-col items-start gap-0 group w-max">
+            <h1 className="text-3xl font-black tracking-tighter text-white" style={{ lineHeight: 0.9 }}>
+              Ur<span style={{ color: "#F6B21A" }}>Route</span>
+            </h1>
+            <span className="text-[10px] font-bold tracking-widest text-[#FDF4E6]/60 uppercase mt-1">
+              Every Journey Earns You More
+            </span>
         </Link>
 
         {/* Center content */}
-        <div className="space-y-10">
+        <div className="space-y-10 relative z-10 my-auto py-10">
           {/* Heading */}
-          <div className="space-y-3">
-            <p className="text-sidebar-active text-[10px] font-bold uppercase tracking-[0.2em]">
+          <div className="space-y-5">
+            <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 w-max text-[10px] font-bold uppercase tracking-[0.2em] text-[#F6B21A]">
               B2B2C Bus Loyalty Platform
             </p>
-            <h1 className="text-3xl font-extrabold text-white leading-snug">
+            <h1 className="text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.1] tracking-tight">
               Book smarter.<br />
-              <span className="text-sidebar-active">Earn every mile.</span>
+              <span style={{ color: "#F6B21A" }}>Earn every mile.</span>
             </h1>
-            <p className="text-sidebar-foreground/60 text-sm leading-relaxed max-w-xs">
-              Join thousands of travelers who earn loyalty rewards and unlock exclusive discounts with every journey.
+            <p className="text-[#FDF4E6]/70 text-base font-medium leading-relaxed max-w-sm">
+              Join thousands of travelers who earn loyalty rewards and unlock exclusive discounts with every journey across India.
             </p>
           </div>
 
           {/* Highlights */}
-          <ul className="space-y-3">
+          <ul className="space-y-4">
             {HIGHLIGHTS.map((text) => (
-              <li key={text} className="flex items-start gap-2.5">
-                <CheckCircle className="h-4 w-4 text-sidebar-active mt-0.5 shrink-0" />
-                <span className="text-sidebar-foreground/75 text-sm">{text}</span>
+              <li key={text} className="flex items-start gap-3">
+                <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" style={{ color: "#F6B21A" }} />
+                <span className="text-[#FDF4E6]/80 font-medium text-sm leading-snug">{text}</span>
               </li>
             ))}
           </ul>
 
           {/* Level pills */}
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-sidebar-foreground/40 mb-3">
-              Loyalty Levels
+          <div className="pt-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#FDF4E6]/40 mb-3">
+              Journey Ladder Tiers
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {LEVELS.map((l) => (
                 <span
                   key={l.code}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-full ${l.color}`}
+                  className={`text-[11px] font-bold px-3.5 py-1.5 rounded-full border ${l.color}`}
                 >
                   {l.code} · {l.name}
                 </span>
@@ -76,20 +83,22 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
 
-        <p className="text-sidebar-foreground/25 text-xs">
-          © {new Date().getFullYear()} urRoute. All rights reserved.
+        <p className="relative z-10 text-[#FDF4E6]/30 text-xs font-medium">
+          © {new Date().getFullYear()} UrRoute. All rights reserved.
         </p>
       </div>
 
       {/* ── Right panel: form ─────────────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center p-6 bg-background">
-        <div className="w-full max-w-sm">
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+        <div className="w-full max-w-md">
           {/* Mobile logo */}
-          <Link href="/" className="flex lg:hidden items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Bus className="h-4 w-4 text-white" />
-            </div>
-            <span className="text-lg font-extrabold text-primary">urRoute</span>
+          <Link href="/" className="flex lg:hidden flex-col items-center gap-0 group mb-10 w-max mx-auto">
+              <h1 className="text-3xl font-black tracking-tighter" style={{ color: "#08254B", lineHeight: 0.9 }}>
+                Ur<span style={{ color: "#F6B21A" }}>Route</span>
+              </h1>
+              <span className="text-[9px] font-bold tracking-widest text-[#1B1B1B]/40 uppercase mt-1">
+                Every Journey Earns You More
+              </span>
           </Link>
           {children}
         </div>

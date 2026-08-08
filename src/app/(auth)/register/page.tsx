@@ -32,113 +32,115 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="space-y-7">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-bold text-foreground">Create your account</h2>
-        <p className="text-muted-foreground text-sm">Join urRoute and start earning rewards</p>
+    <div className="space-y-8">
+      <div className="space-y-2 text-center">
+        <h2 className="text-3xl font-black tracking-tight" style={{ color: "#08254B" }}>Create your account</h2>
+        <p className="text-gray-500 text-sm font-medium">Join UrRoute and start earning rewards</p>
       </div>
 
       <GoogleButton redirectTo="/dashboard" />
 
       <div className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">or register with email</span>
-        <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-gray-200" />
+        <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">or register with email</span>
+        <span className="h-px flex-1 bg-gray-200" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="fullName">Full name</Label>
+        <div className="space-y-2">
+          <Label htmlFor="fullName" className="text-gray-700 font-bold">Full name</Label>
           <Input
             id="fullName"
             {...register("fullName")}
             placeholder="Ada Lovelace"
-            className="h-11"
+            className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
           />
           {errors.fullName && (
-            <p className="text-xs text-destructive">{errors.fullName.message}</p>
+            <p className="text-xs font-semibold text-red-500">{errors.fullName.message}</p>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-gray-700 font-bold">Email</Label>
           <Input
             id="email"
             type="email"
             {...register("email")}
             placeholder="ada@example.com"
-            className="h-11"
+            className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
           />
           {errors.email && (
-            <p className="text-xs text-destructive">{errors.email.message}</p>
+            <p className="text-xs font-semibold text-red-500">{errors.email.message}</p>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="phone">Phone <span className="text-muted-foreground font-normal">(optional)</span></Label>
+        <div className="space-y-2">
+          <Label htmlFor="phone" className="text-gray-700 font-bold">Phone <span className="text-gray-400 font-medium">(optional)</span></Label>
           <Input
             id="phone"
             {...register("phone")}
             placeholder="+91 98765 43210"
-            className="h-11"
+            className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
           />
           {errors.phone && (
-            <p className="text-xs text-destructive">{errors.phone.message}</p>
+            <p className="text-xs font-semibold text-red-500">{errors.phone.message}</p>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
+        <div className="space-y-2">
+          <Label htmlFor="password" className="text-gray-700 font-bold">Password</Label>
           <Input
             id="password"
             type="password"
             {...register("password")}
             placeholder="Min. 8 characters"
-            className="h-11"
+            className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
           />
           {errors.password && (
-            <p className="text-xs text-destructive">{errors.password.message}</p>
+            <p className="text-xs font-semibold text-red-500">{errors.password.message}</p>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="referralCode">Referral code <span className="text-muted-foreground font-normal">(optional)</span></Label>
+        <div className="space-y-2">
+          <Label htmlFor="referralCode" className="text-gray-700 font-bold">Referral code <span className="text-gray-400 font-medium">(optional)</span></Label>
           <Input
             id="referralCode"
             {...register("referralCode")}
             placeholder="ABCD12"
-            className="h-11"
+            className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
           />
         </div>
 
         {error && (
-          <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+          <div className="rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600 font-semibold mt-2">
             {error}
           </div>
         )}
 
         <Button
           type="submit"
-          variant="action"
-          className="w-full h-11 font-semibold"
+          className="w-full h-12 font-black rounded-xl shadow-md hover:shadow-lg transition-all mt-6"
+          style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
           disabled={isSubmitting}
         >
           {isSubmitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        Running a fleet?{" "}
-        <Link href="/register/operator" className="font-semibold text-primary hover:underline">
-          Register as Operator
-        </Link>
-      </p>
-      <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-primary hover:underline">
-          Sign in
-        </Link>
-      </p>
+      <div className="pt-2 flex justify-between">
+        <p className="text-sm font-medium text-gray-500">
+          Running a fleet?{" "}
+          <Link href="/register/operator" className="font-bold hover:underline transition-all" style={{ color: "#08254B" }}>
+            Register as Operator
+          </Link>
+        </p>
+        <p className="text-sm font-medium text-gray-500">
+          Have an account?{" "}
+          <Link href="/login" className="font-bold hover:underline transition-all" style={{ color: "#08254B" }}>
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

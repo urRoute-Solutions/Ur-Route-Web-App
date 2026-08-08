@@ -159,27 +159,43 @@ export default function NewRoutePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 sm:px-6 py-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <button onClick={() => router.back()} className="text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <h1 className="text-xl font-bold">{titles[step]}</h1>
+    <div className="min-h-screen bg-[#FFF8EE] pb-20">
+      {/* Premium Header */}
+      <div className="bg-[#08254B] shadow-2xl relative z-10 pt-10 pb-20 rounded-b-[2.5rem] border-b border-[#EAD8B6]/20">
+        <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{ backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+        
+        <div className="container px-4 sm:px-8 max-w-4xl mx-auto relative z-10 text-center">
+            <button onClick={() => router.back()} className="inline-flex items-center justify-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#F6B21A] hover:text-white transition-colors mb-6 group">
+              <div className="w-6 h-6 rounded-full bg-[#F6B21A]/10 border border-[#F6B21A]/20 flex items-center justify-center group-hover:bg-[#F6B21A] group-hover:border-[#F6B21A] transition-colors">
+                <ArrowLeft className="h-3 w-3 text-[#F6B21A] group-hover:text-[#08254B]" />
+              </div>
+              Back to Routes
+            </button>
+            <div className="w-14 h-14 rounded-2xl bg-[#FFF8EE] border border-[#EAD8B6]/20 flex items-center justify-center mb-4 mx-auto shadow-lg">
+              <Clock className="h-6 w-6 text-[#F6B21A]" />
+            </div>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white mb-2">{titles[step]}</h1>
+            <p className="text-white/60 text-sm font-semibold max-w-md mx-auto">
+              Define the source, destination, and baseline availability for this new path.
+            </p>
+        </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        {step === "form" && (
-          <motion.div
-            key="form"
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -12 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Card>
-              <CardHeader><CardTitle className="text-base">Route Details</CardTitle></CardHeader>
-              <CardContent>
-                <form onSubmit={handleCreateRouteClick} className="space-y-4">
+      <div className="container px-4 sm:px-8 -mt-10 relative z-20 max-w-2xl mx-auto">
+        <AnimatePresence mode="wait">
+          {step === "form" && (
+            <motion.div
+              key="form"
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="bg-white rounded-[2rem] p-6 sm:p-10 shadow-xl" style={{ border: "1px solid #EAD8B6" }}>
+                <h2 className="text-[11px] font-black uppercase tracking-widest text-[#08254B] mb-6 flex items-center gap-2 border-b border-[#EAD8B6]/50 pb-4">
+                  Route Details
+                </h2>
+                <form onSubmit={handleCreateRouteClick} className="space-y-6">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <CityAutocomplete
                       label="Origin city"
@@ -268,20 +284,21 @@ export default function NewRoutePage() {
                       error={submitted ? errors.availableUntil : undefined}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground -mt-2">
+                  <p className="text-[11px] font-bold text-gray-400 mt-2">
                     This route will only be visible to travelers during the selected availability period.
                     Leave &ldquo;Available Until&rdquo; empty to keep it active until you disable it manually.
                   </p>
 
-                  <div className="flex gap-3 pt-2">
-                    <Button type="submit" disabled={submitted && !isValid}>Create Route</Button>
-                    <Button type="button" variant="ghost" onClick={() => router.back()}>Cancel</Button>
+                  <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-[#EAD8B6]/50">
+                    <Button type="submit" disabled={submitted && !isValid} className="h-12 flex-1 rounded-xl font-black text-base uppercase tracking-wider text-[#08254B] shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all" style={{ backgroundColor: "#F6B21A" }}>
+                       Create Route
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => router.back()} className="h-12 flex-1 rounded-xl font-black text-xs uppercase tracking-widest text-gray-400 border-gray-200 hover:text-gray-600 hover:bg-gray-50 transition-all">Cancel</Button>
                   </div>
                 </form>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
+              </div>
+            </motion.div>
+          )}
 
         {step === "preview" && (
           <motion.div
@@ -290,15 +307,15 @@ export default function NewRoutePage() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -12 }}
             transition={{ duration: 0.2 }}
-            className="space-y-4"
+            className="space-y-6"
           >
             <RoutePreviewCard summary={summary} />
-            <div className="flex gap-3">
-              <Button type="button" onClick={handlePublish} disabled={saving || !isValid}>
+            <div className="flex flex-col sm:flex-row gap-3 px-1">
+              <Button type="button" onClick={handlePublish} disabled={saving || !isValid} className="h-12 flex-1 rounded-xl font-black text-sm uppercase tracking-wider text-[#08254B] shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all" style={{ backgroundColor: "#F6B21A" }}>
                 {saving ? "Publishing…" : "Done / Publish Route"}
               </Button>
-              <Button type="button" variant="outline" onClick={handleEdit}>Edit</Button>
-              <Button type="button" variant="ghost" onClick={handleCancelFromPreview}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={handleEdit} className="h-12 flex-1 rounded-xl font-black text-xs uppercase tracking-widest text-gray-500 border-[#EAD8B6] bg-white hover:bg-[#FFF8EE] transition-all">Edit Route</Button>
+              <Button type="button" variant="ghost" onClick={handleCancelFromPreview} className="h-12 flex-1 rounded-xl font-black text-xs uppercase tracking-widest text-gray-400 hover:bg-gray-100 transition-all">Cancel</Button>
             </div>
           </motion.div>
         )}
@@ -310,15 +327,16 @@ export default function NewRoutePage() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="space-y-4"
+            className="space-y-6 text-center"
           >
             <RouteSuccessCard summary={summary} />
-            <Button type="button" onClick={() => router.push("/operator/routes")}>
+            <Button type="button" onClick={() => router.push("/operator/routes")} className="h-12 px-10 rounded-xl font-black text-sm uppercase tracking-wider text-[#08254B] shadow-[0_10px_30px_-10px_rgba(246,178,26,0.5)] hover:-translate-y-0.5 transition-all mx-auto mt-4" style={{ backgroundColor: "#F6B21A" }}>
               Go to Routes
             </Button>
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }
