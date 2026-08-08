@@ -13,6 +13,18 @@
  */
 @layer base {
   :root {
+    /* ── UrRoute Phase-1 redesign palette ── */
+    --ur-navy: #08254B;
+    --ur-navy-dark: #061A35;
+    --ur-golden: #F6B21A;
+    --ur-orange: #E68A00;
+    --ur-cream: #FFF8EE;
+    --ur-cream-light: #FDF4E6;
+    --ur-card-white: #FFFFFF;
+    --ur-border: #EAD8B6;
+    --ur-text: #1B1B1B;
+    --ur-text-secondary: #666666;
+    --ur-success: #2FA84F;
     --background: 0 0% 99%;
     --foreground: 222 47% 11%;
 
@@ -116,23 +128,5 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
-  }
-}
-
-@layer utilities {
-  @keyframes shimmer {
-    0%   { transform: translateX(-200%) skewX(-12deg); }
-    100% { transform: translateX(300%) skewX(-12deg); }
-  }
-  .animate-shimmer {
-    animation: shimmer 2.5s infinite;
-  }
-
-  @keyframes bus-bounce {
-    0%, 100% { transform: translateY(0); }
-    50%       { transform: translateY(-4px); }
-  }
-  .animate-bus-bounce {
-    animation: bus-bounce 0.5s ease-in-out infinite;
   }
 }

@@ -60,8 +60,8 @@ export function RaiseTicketDialog({ urid }: { urid: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="action" size="sm" className="gap-1.5">
-          <Plus className="h-3.5 w-3.5" /> Raise a Support Ticket
+        <Button className="h-14 px-8 rounded-xl font-black text-sm uppercase tracking-wider shadow-[0_10px_30px_-10px_rgba(246,178,26,0.6)] hover:shadow-xl hover:scale-105 transition-all text-[#08254B]" style={{ backgroundColor: "#F6B21A" }}>
+          <Plus className="h-5 w-5 mr-2" /> Raise Support Ticket
         </Button>
       </DialogTrigger>
       <DialogContent>
