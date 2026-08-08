@@ -1,15 +1,16 @@
 "use client";
 
-import { Suspense } from "react";
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, MapPin, Bus, ArrowRight, Star, ArrowLeftRight, SlidersHorizontal, X, Gift, Clock } from "lucide-react";
+import { Search, MapPin, Bus, ArrowRight, Star, ArrowLeftRight, SlidersHorizontal, X, ChevronDown, ChevronUp, Lock, CheckCircle, Gift, Users, Clock } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { TripSearchItem, TripOffer } from "@/usecases/trips/search-trips.usecase";
+import { BusLoader, BusScene } from "@/components/ui/animated-bus";
+import { StaggerList, StaggerItem, FadeUp } from "@/components/motion/primitives";
 
 type SortKey = "price-asc" | "price-desc" | "duration";
 type DepartureWindow = "morning" | "afternoon" | "evening" | "night";
@@ -21,6 +22,12 @@ const DEP_WINDOWS: { key: DepartureWindow; label: string; range: string }[] = [
   { key: "night",     label: "Night",     range: "22 – 6" },
 ];
 
+function seatColor(seats: number) {
+  if (seats <= 2) return "text-red-600 bg-red-50 dark:bg-red-900/30";
+  if (seats <= 5) return "text-amber-600 bg-amber-50 dark:bg-amber-900/30";
+  return "text-action bg-action/10";
+}
+
 function inWindow(iso: string, window: DepartureWindow) {
   const h = new Date(iso).getHours();
   if (window === "morning")   return h >= 6  && h < 12;
@@ -29,6 +36,7 @@ function inWindow(iso: string, window: DepartureWindow) {
   return h >= 22 || h < 6;
 }
 
+// ── Place autocomplete input ────────────────────────────────────────────────
 function PlaceInput({
   value, onChange, placeholder, places, icon,
 }: {
@@ -59,21 +67,27 @@ function PlaceInput({
         icon === "origin" ? "text-primary" : "text-muted-foreground"
       )} />
       <Input
-        placeholder={placeholder} value={value}
+        placeholder={placeholder}
+        value={value}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
-        className="pl-8 h-10 text-sm" required autoComplete="off"
+        className="pl-8 h-10 text-sm"
+        required
+        autoComplete="off"
       />
       {open && suggestions.length > 0 && (
         <div className="absolute top-full mt-1 left-0 right-0 z-50 bg-white dark:bg-card border border-border rounded-xl shadow-xl overflow-hidden">
           {suggestions.map((place) => (
-            <button key={place} type="button"
+            <button
+              key={place}
+              type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { onChange(place); setOpen(false); }}
               className={cn(
                 "w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left hover:bg-muted transition-colors",
                 value === place && "bg-primary/5 text-primary font-semibold"
-              )}>
+              )}
+            >
               <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               {place}
             </button>
@@ -84,11 +98,12 @@ function PlaceInput({
   );
 }
 
+// ── Helpers ─────────────────────────────────────────────────────────────────
 const LEVEL_META: Record<string, { tag: string; color: string; bg: string; ring: string; label: string }> = {
-  LEVEL_1: { tag: "L1", label: "Level 1", color: "text-slate-700 dark:text-slate-300",  bg: "bg-slate-100 dark:bg-slate-800",    ring: "ring-slate-300 dark:ring-slate-600" },
-  LEVEL_2: { tag: "L2", label: "Level 2", color: "text-blue-700 dark:text-blue-300",    bg: "bg-blue-50 dark:bg-blue-900/30",    ring: "ring-blue-300 dark:ring-blue-600" },
-  LEVEL_3: { tag: "L3", label: "Level 3", color: "text-purple-700 dark:text-purple-300",bg: "bg-purple-50 dark:bg-purple-900/30", ring: "ring-purple-300 dark:ring-purple-600" },
-  LEVEL_4: { tag: "L4", label: "Level 4", color: "text-amber-700 dark:text-amber-300",  bg: "bg-amber-50 dark:bg-amber-900/30",  ring: "ring-amber-300 dark:ring-amber-600" },
+  LEVEL_1: { tag: "L1", label: "Level 1", color: "text-slate-700 dark:text-slate-300",  bg: "bg-slate-100 dark:bg-slate-800",   ring: "ring-slate-300 dark:ring-slate-600" },
+  LEVEL_2: { tag: "L2", label: "Level 2", color: "text-blue-700 dark:text-blue-300",    bg: "bg-blue-50 dark:bg-blue-900/30",   ring: "ring-blue-300 dark:ring-blue-600" },
+  LEVEL_3: { tag: "L3", label: "Level 3", color: "text-purple-700 dark:text-purple-300",bg: "bg-purple-50 dark:bg-purple-900/30",ring: "ring-purple-300 dark:ring-purple-600" },
+  LEVEL_4: { tag: "L4", label: "Level 4", color: "text-amber-700 dark:text-amber-300",  bg: "bg-amber-50 dark:bg-amber-900/30", ring: "ring-amber-300 dark:ring-amber-600" },
 };
 
 function discountText(o: TripOffer): string {
@@ -98,7 +113,9 @@ function discountText(o: TripOffer): string {
 }
 
 function OperatorAvatar({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
-  if (logoUrl) return <img src={logoUrl} alt={name} className="w-10 h-10 rounded-xl object-contain border border-border bg-white" />;
+  if (logoUrl) {
+    return <img src={logoUrl} alt={name} className="w-10 h-10 rounded-xl object-contain border border-border bg-white" />;
+  }
   const initials = name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
   return (
     <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
@@ -107,6 +124,65 @@ function OperatorAvatar({ name, logoUrl }: { name: string; logoUrl?: string | nu
   );
 }
 
+function LoyaltyLadder({ offers }: { offers: TripOffer[] }) {
+  return (
+    <div className="mt-4 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-transparent overflow-hidden">
+      <div className="px-4 pt-3 pb-2 flex items-center gap-2 border-b border-primary/10">
+        <Gift className="h-4 w-4 text-primary shrink-0" />
+        <span className="text-sm font-extrabold text-primary">Loyalty Rewards Programme</span>
+        <span className="text-[10px] text-muted-foreground ml-auto">Book more · Earn more · Save more</span>
+      </div>
+      <div className="divide-y divide-border/50">
+        {offers.map((offer, i) => {
+          const meta = LEVEL_META[offer.level] ?? LEVEL_META["LEVEL_1"]!;
+          const isFirst = i === 0;
+          return (
+            <div key={offer.level} className={cn("flex items-start gap-3 px-4 py-3", isFirst && "bg-primary/5")}>
+              <div className={cn("shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-xs font-black ring-2 mt-0.5", meta.bg, meta.ring)}>
+                {meta.tag}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={cn("text-xs font-black uppercase tracking-wider", meta.color)}>{meta.label} · {offer.title}</span>
+                  {isFirst && (
+                    <span className="text-[9px] font-bold bg-primary text-white px-1.5 py-0.5 rounded-full uppercase tracking-wide">Starts now</span>
+                  )}
+                </div>
+                <p className={cn("text-sm font-bold mt-0.5", meta.color)}>{discountText(offer)}</p>
+                {offer.description && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{offer.description}</p>
+                )}
+                <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                  {offer.groupBonusPerHead > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-full">
+                      <Users className="h-2.5 w-2.5 shrink-0" />
+                      +{offer.groupBonusPerHead}% per extra traveller (up to {offer.groupBonusMaxHeads})
+                    </span>
+                  )}
+                  {offer.maxCapMinor && offer.discountType === "PERCENTAGE" && (
+                    <span className="text-[10px] text-muted-foreground">Max saving ₹{(offer.maxCapMinor / 100).toFixed(0)}</span>
+                  )}
+                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                    {isFirst
+                      ? <><CheckCircle className="h-3 w-3 text-emerald-500" /> Unlocked on trip 1</>
+                      : <><Lock className="h-3 w-3" /> Unlocks after trip {offer.unlockTripNumber}</>}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="px-4 py-2.5 bg-primary/5 border-t border-primary/10">
+        <p className="text-[11px] text-muted-foreground text-center">
+          Rewards are applied per operator. Book more trips with this operator to unlock higher tiers.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Waitlist button — redirects to login if not authenticated ──────────────
 function WaitlistButton({ tripId }: { tripId: string }) {
   const [joined, setJoined] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -145,7 +221,9 @@ function WaitlistButton({ tripId }: { tripId: string }) {
   );
 }
 
+// ── Trip card ───────────────────────────────────────────────────────────────
 function TripCard({ trip }: { trip: TripSearchItem }) {
+  const [showLoyalty, setShowLoyalty] = useState(false);
   const dep = new Date(trip.departureAt);
   const arr = new Date(trip.arrivalAt);
   const durMins = Math.round((arr.getTime() - dep.getTime()) / 60000);
@@ -163,6 +241,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
     <div className="bg-white dark:bg-card border border-border rounded-xl overflow-hidden hover:shadow-md hover:border-primary/20 transition-all">
       <div className="h-0.5 bg-gradient-to-r from-action via-action/60 to-transparent" />
       <div className="p-5">
+        {/* Operator row */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <OperatorAvatar name={trip.operator.name} logoUrl={trip.operator.logoUrl} />
@@ -179,6 +258,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
           </div>
         </div>
 
+        {/* Time row */}
         <div className="flex items-center gap-4 mb-4">
           <div className="text-left">
             <p className="text-2xl font-extrabold tracking-tight">{depStr}</p>
@@ -193,7 +273,9 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
               </div>
               <div className="h-px flex-1 bg-border" />
             </div>
-            {trip.route.distanceKm && <p className="text-[10px] text-muted-foreground">{trip.route.distanceKm} km</p>}
+            {trip.route.distanceKm && (
+              <p className="text-[10px] text-muted-foreground">{trip.route.distanceKm} km</p>
+            )}
           </div>
           <div className="text-right">
             <p className="text-2xl font-extrabold tracking-tight">{arrStr}</p>
@@ -201,9 +283,11 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
           </div>
         </div>
 
+        {/* Seat availability bar */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1.5">
-            <span className={cn("text-[11px] font-bold",
+            <span className={cn(
+              "text-[11px] font-bold",
               seatsUrgent ? "text-red-600 dark:text-red-400" : seatsLeft <= 15 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
             )}>
               {seatsUrgent ? `Only ${seatsLeft} seat${seatsLeft !== 1 ? "s" : ""} left!` : `${seatsLeft} / ${seatsTotal} seats available`}
@@ -211,12 +295,14 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
             <span className="text-[11px] text-muted-foreground">{seatsPct}% free</span>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-            <div className={cn("h-full rounded-full transition-all",
-              seatsUrgent ? "bg-red-500" : seatsLeft <= 15 ? "bg-amber-400" : "bg-emerald-500"
-            )} style={{ width: `${seatsPct}%` }} />
+            <div
+              className={cn("h-full rounded-full transition-all", seatsUrgent ? "bg-red-500" : seatsLeft <= 15 ? "bg-amber-400" : "bg-emerald-500")}
+              style={{ width: `${seatsPct}%` }}
+            />
           </div>
         </div>
 
+        {/* Amenities */}
         {amenities.length > 0 && (
           <div className="flex items-center gap-1.5 mb-4 flex-wrap">
             {amenities.slice(0, 5).map((a) => (
@@ -225,6 +311,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
           </div>
         )}
 
+        {/* Loyalty flash banner + price + CTA */}
         <div className="pt-3 border-t border-border space-y-3">
           {trip.offers[0] && (
             <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary/90 to-action px-4 py-3 flex items-center justify-between gap-3">
@@ -256,6 +343,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
             </div>
           )}
 
+          {/* Price + Book */}
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-2xl font-extrabold text-foreground">₹{(trip.basePriceMinor / 100).toFixed(0)}</p>
@@ -277,6 +365,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
   );
 }
 
+// ── Favourite route button — gracefully handles unauthenticated state ───────
 function FavoriteRouteButton({
   origin, destination, favorites, onToggle,
 }: {
@@ -321,6 +410,7 @@ function FavoriteRouteButton({
   );
 }
 
+// ── Main page ───────────────────────────────────────────────────────────────
 function SearchPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -329,22 +419,24 @@ function SearchPageInner() {
   const [destination, setDestination] = useState(searchParams.get("destination") ?? searchParams.get("to") ?? "");
   const [date, setDate]               = useState(searchParams.get("date") ?? new Date().toISOString().slice(0, 10));
 
-  const [results, setResults]   = useState<TripSearchItem[]>([]);
-  const [loading, setLoading]   = useState(false);
-  const [searched, setSearched] = useState(false);
-  const [places, setPlaces]     = useState<{ origins: string[]; destinations: string[] }>({ origins: [], destinations: [] });
+  const [results, setResults]     = useState<TripSearchItem[]>([]);
+  const [loading, setLoading]     = useState(false);
+  const [searched, setSearched]   = useState(false);
+  const [places, setPlaces]       = useState<{ origins: string[]; destinations: string[] }>({ origins: [], destinations: [] });
   const [favoriteRoutes, setFavoriteRoutes] = useState<Set<string>>(new Set());
-  const [sortKey, setSortKey]       = useState<SortKey>("price-asc");
-  const [depWindows, setDepWindows] = useState<Set<DepartureWindow>>(new Set());
+
+  const [sortKey, setSortKey]         = useState<SortKey>("price-asc");
+  const [depWindows, setDepWindows]   = useState<Set<DepartureWindow>>(new Set());
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   useEffect(() => {
+    // Places are public
     fetch("/api/places")
       .then((r) => r.json())
       .then((j) => { if (j.data) setPlaces(j.data); })
       .catch(() => {});
 
-    // Silently skipped if not logged in (401 returns null)
+    // Favorites silently no-op if not logged in
     fetch("/api/favorites/routes")
       .then((r) => r.ok ? r.json() : null)
       .then((j) => {
@@ -386,10 +478,19 @@ function SearchPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleSearch(e: React.FormEvent) { e.preventDefault(); doSearch(origin, destination, date, true); }
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    doSearch(origin, destination, date, true);
+  }
+
   function handleSwap() { setOrigin(destination); setDestination(origin); }
+
   function toggleWindow(w: DepartureWindow) {
-    setDepWindows((prev) => { const next = new Set(prev); if (next.has(w)) next.delete(w); else next.add(w); return next; });
+    setDepWindows((prev) => {
+      const next = new Set(prev);
+      if (next.has(w)) next.delete(w); else next.add(w);
+      return next;
+    });
   }
 
   const filtered = useMemo(() => {
@@ -397,11 +498,21 @@ function SearchPageInner() {
     if (depWindows.size > 0) arr = arr.filter((t) => [...depWindows].some((w) => inWindow(t.departureAt, w)));
     if (sortKey === "price-asc")  arr.sort((a, b) => a.basePriceMinor - b.basePriceMinor);
     if (sortKey === "price-desc") arr.sort((a, b) => b.basePriceMinor - a.basePriceMinor);
-    if (sortKey === "duration") arr.sort((a, b) => (new Date(a.arrivalAt).getTime() - new Date(a.departureAt).getTime()) - (new Date(b.arrivalAt).getTime() - new Date(b.departureAt).getTime()));
+    if (sortKey === "duration") {
+      arr.sort((a, b) => {
+        const dA = new Date(a.arrivalAt).getTime() - new Date(a.departureAt).getTime();
+        const dB = new Date(b.arrivalAt).getTime() - new Date(b.departureAt).getTime();
+        return dA - dB;
+      });
+    }
     return arr;
   }, [results, sortKey, depWindows]);
 
-  const allPlaces = useMemo(() => [...new Set([...places.origins, ...places.destinations])].sort(), [places]);
+  const allPlaces = useMemo(
+    () => [...new Set([...places.origins, ...places.destinations])].sort(),
+    [places]
+  );
+
   const filterCount = depWindows.size + (sortKey !== "price-asc" ? 1 : 0);
 
   const FilterPanel = () => (
@@ -434,24 +545,36 @@ function SearchPageInner() {
 
   return (
     <div className="min-h-screen">
+      {/* Sticky search bar */}
       <div className="bg-white dark:bg-card border-b border-border shadow-sm sticky top-16 z-30">
         <div className="container py-3">
           <form onSubmit={handleSearch} className="flex flex-wrap gap-2 items-end">
             <PlaceInput value={origin} onChange={setOrigin} placeholder="From" places={allPlaces} icon="origin" />
-            <button type="button" onClick={handleSwap}
-              className="h-10 w-10 shrink-0 rounded-lg border border-border bg-muted flex items-center justify-center hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-colors">
+            <button
+              type="button" onClick={handleSwap}
+              className="h-10 w-10 shrink-0 rounded-lg border border-border bg-muted flex items-center justify-center hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-colors"
+            >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
             <PlaceInput value={destination} onChange={setDestination} placeholder="To" places={allPlaces} icon="destination" />
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 text-sm w-auto" required />
             <Button type="submit" variant="action" disabled={loading} className="h-10 gap-1.5 font-semibold shrink-0">
-              <Search className="h-3.5 w-3.5" /> {loading ? "Searching…" : "Search"}
+              <Search className="h-3.5 w-3.5" />
+              {loading ? "Searching…" : "Search"}
             </Button>
-            <button type="button" onClick={() => setShowMobileFilters(!showMobileFilters)}
-              className={cn("md:hidden h-10 px-3 rounded-lg border flex items-center gap-1.5 text-sm font-medium transition-colors",
-                filterCount > 0 ? "border-primary text-primary bg-primary/5" : "border-border text-muted-foreground bg-muted")}>
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-              {filterCount > 0 && <span className="bg-primary text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">{filterCount}</span>}
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters(!showMobileFilters)}
+              className={cn(
+                "md:hidden h-10 px-3 rounded-lg border flex items-center gap-1.5 text-sm font-medium transition-colors",
+                filterCount > 0 ? "border-primary text-primary bg-primary/5" : "border-border text-muted-foreground bg-muted"
+              )}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
+              {filterCount > 0 && (
+                <span className="bg-primary text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">{filterCount}</span>
+              )}
             </button>
           </form>
         </div>
@@ -459,6 +582,7 @@ function SearchPageInner() {
 
       <div className="container py-6">
         <div className="flex gap-6 items-start">
+          {/* Desktop filter sidebar */}
           <aside className="hidden md:block w-56 shrink-0 sticky top-32">
             <div className="bg-white dark:bg-card border border-border rounded-xl p-5">
               <div className="flex items-center justify-between mb-5">
@@ -484,37 +608,43 @@ function SearchPageInner() {
               </div>
             )}
 
-            {loading && (
-              <div className="flex justify-center py-16">
-                <div className="flex items-center gap-3 text-muted-foreground">
-                  <Bus className="h-5 w-5 animate-pulse" />
-                  <span className="text-sm font-medium animate-pulse">Searching buses…</span>
-                </div>
-              </div>
-            )}
+            {loading && <div className="flex justify-center py-16"><BusLoader /></div>}
 
             {!loading && !searched && (
-              <div className="text-center py-16 space-y-3">
-                <Bus className="h-10 w-10 mx-auto text-muted-foreground/30" />
-                <p className="font-bold text-lg">Ready to roll?</p>
-                <p className="text-sm text-muted-foreground">Enter origin, destination and date above to see available buses.</p>
-              </div>
+              <FadeUp>
+                <div className="text-center py-12 space-y-6">
+                  <BusScene state="stopped" doorsOpen width={420} className="mx-auto" />
+                  <div className="space-y-2">
+                    <p className="font-bold text-lg">Ready to roll?</p>
+                    <p className="text-sm text-muted-foreground">Enter origin, destination and date above to see available buses.</p>
+                  </div>
+                </div>
+              </FadeUp>
             )}
 
             {!loading && searched && results.length === 0 && (
-              <div className="text-center py-16 space-y-3">
-                <Bus className="h-10 w-10 mx-auto text-muted-foreground/30" />
-                <p className="font-bold text-lg">No buses found</p>
-                <p className="text-sm text-muted-foreground">Looks like the bus just left. Try a different date or route.</p>
-              </div>
+              <FadeUp>
+                <div className="text-center py-12 space-y-6">
+                  <BusScene state="departing" width={420} className="mx-auto" />
+                  <div className="space-y-2">
+                    <p className="font-bold text-lg">No buses found</p>
+                    <p className="text-sm text-muted-foreground">Looks like the bus just left. Try a different date or route.</p>
+                  </div>
+                </div>
+              </FadeUp>
             )}
 
             {!loading && filtered.length > 0 && (
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold">{filtered.length} bus{filtered.length !== 1 ? "es" : ""} found</p>
+                  <p className="text-sm font-semibold">
+                    {filtered.length} bus{filtered.length !== 1 ? "es" : ""} found
+                  </p>
                   {origin && destination && (
-                    <FavoriteRouteButton origin={origin} destination={destination} favorites={favoriteRoutes} onToggle={handleFavToggle} />
+                    <FavoriteRouteButton
+                      origin={origin} destination={destination}
+                      favorites={favoriteRoutes} onToggle={handleFavToggle}
+                    />
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -524,11 +654,13 @@ function SearchPageInner() {
             )}
 
             {!loading && filtered.length > 0 && (
-              <div className="space-y-4">
+              <StaggerList className="space-y-4">
                 {filtered.map((trip) => (
-                  <TripCard key={trip.id} trip={trip} />
+                  <StaggerItem key={trip.id}>
+                    <TripCard trip={trip} />
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerList>
             )}
           </div>
         </div>
@@ -539,12 +671,7 @@ function SearchPageInner() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={
-      <div className="flex justify-center items-center py-32 text-muted-foreground">
-        <Bus className="h-5 w-5 animate-pulse mr-2" />
-        <span className="text-sm animate-pulse">Loading…</span>
-      </div>
-    }>
+    <Suspense fallback={<div className="flex justify-center py-24"><BusLoader /></div>}>
       <SearchPageInner />
     </Suspense>
   );
