@@ -24,6 +24,11 @@ const config: Config = {
       screens: { "2xl": "1400px" },
     },
     extend: {
+      fontFamily: {
+        serif: ["'Gilda Display'", "serif"],
+        display: ["'Gilda Display'", "serif"],
+        sans: ["'Urbanist'", "var(--font-sans)", "sans-serif"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

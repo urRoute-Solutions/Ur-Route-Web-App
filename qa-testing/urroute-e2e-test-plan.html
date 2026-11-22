@@ -1,0 +1,309 @@
+<title>UrRoute — End-to-End Test Plan</title>
+<style>
+  :root {
+    --paper: #f5f6f8;
+    --paper-raised: #ffffff;
+    --ink: #1b2130;
+    --ink-soft: #4b5568;
+    --ink-faint: #7a8296;
+    --line: #dde1e8;
+    --accent: #1b2d78;
+    --accent-soft: #e8ebf7;
+    --trav: #2563eb;   --trav-soft: #e9f0ff;
+    --oper: #0f9d78;   --oper-soft: #e4f7f0;
+    --agt:  #7c3aed;   --agt-soft:  #f1eafe;
+    --adm:  #b45309;   --adm-soft:  #fbf0de;
+    --high: #c9372c;   --high-soft: #fbe9e7;
+    --med:  #a86a0c;   --med-soft:  #fbf1de;
+    --low:  #4d739a;   --low-soft:  #e9f0f7;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #12151c; --paper-raised: #1a1f29; --ink: #e6e9f2; --ink-soft: #a3aabb; --ink-faint: #6b7284;
+      --line: #2a3140; --accent: #7f9bff; --accent-soft: #232a42;
+      --trav: #6ea8ff; --trav-soft: #1c2a44;
+      --oper: #4fd6ac; --oper-soft: #163229;
+      --agt:  #b294fb; --agt-soft:  #2a2140;
+      --adm:  #e0ac4a; --adm-soft:  #3a3020;
+      --high: #f0776b; --high-soft: #3a2222;
+      --med:  #e0ac4a; --med-soft:  #3a3020;
+      --low:  #86b0d6; --low-soft:  #202b38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #12151c; --paper-raised: #1a1f29; --ink: #e6e9f2; --ink-soft: #a3aabb; --ink-faint: #6b7284;
+    --line: #2a3140; --accent: #7f9bff; --accent-soft: #232a42;
+    --trav: #6ea8ff; --trav-soft: #1c2a44;
+    --oper: #4fd6ac; --oper-soft: #163229;
+    --agt:  #b294fb; --agt-soft:  #2a2140;
+    --adm:  #e0ac4a; --adm-soft:  #3a3020;
+    --high: #f0776b; --high-soft: #3a2222;
+    --med:  #e0ac4a; --med-soft:  #3a3020;
+    --low:  #86b0d6; --low-soft:  #202b38;
+  }
+  :root[data-theme="light"] {
+    --paper: #f5f6f8; --paper-raised: #ffffff; --ink: #1b2130; --ink-soft: #4b5568; --ink-faint: #7a8296;
+    --line: #dde1e8; --accent: #1b2d78; --accent-soft: #e8ebf7;
+    --trav: #2563eb; --trav-soft: #e9f0ff;
+    --oper: #0f9d78; --oper-soft: #e4f7f0;
+    --agt:  #7c3aed; --agt-soft:  #f1eafe;
+    --adm:  #b45309; --adm-soft:  #fbf0de;
+    --high: #c9372c; --high-soft: #fbe9e7;
+    --med:  #a86a0c; --med-soft:  #fbf1de;
+    --low:  #4d739a; --low-soft:  #e9f0f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, pre, .mono { font-family: var(--mono); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px 96px; }
+
+  header.top { background: linear-gradient(180deg, var(--accent-soft), var(--paper) 130%); border-bottom: 1px solid var(--line); }
+  header.top .wrap { padding-top: 56px; padding-bottom: 40px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  .eyebrow::before { content: ""; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; display: inline-block; }
+  h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 700; letter-spacing: -0.01em; margin: 0 0 10px; text-wrap: balance; }
+  .dek { color: var(--ink-soft); font-size: 16px; max-width: 68ch; margin: 0 0 28px; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; color: var(--ink-faint); font-family: var(--mono); }
+
+  .scorecard { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 32px; }
+  .stat { background: var(--paper-raised); padding: 18px 16px; }
+  .stat .n { font-family: var(--mono); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .stat .l { margin-top: 8px; font-size: 12px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; }
+  .stat.trav .n { color: var(--trav); } .stat.oper .n { color: var(--oper); } .stat.agt .n { color: var(--agt); } .stat.adm .n { color: var(--adm); }
+
+  section { margin-top: 56px; }
+  section > h2 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .section-sub { color: var(--ink-faint); font-size: 14px; margin: 0 0 24px; max-width: 75ch; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 16px 20px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+  nav.toc a { text-decoration: none; color: var(--ink-soft); }
+  nav.toc a:hover { color: var(--accent); }
+  nav.toc b { color: var(--ink-faint); font-weight: 600; margin-right: 4px; }
+
+  .note { display: flex; gap: 12px; padding: 14px 16px; background: var(--accent-soft); border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  .note .tag { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); flex-shrink: 0; padding-top: 2px; white-space: nowrap; }
+  .note p { margin: 0; color: var(--ink-soft); }
+  .note ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-soft); }
+  .note li { margin-bottom: 4px; }
+
+  /* Credential cards */
+  .cred-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .cred-card { background: var(--paper-raised); border: 1px solid var(--line); border-left: 4px solid var(--role-color, var(--accent)); border-radius: 8px; padding: 16px 18px; }
+  .cred-card .label { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .cred-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; }
+  .cred-row .k { color: var(--ink-faint); }
+  .cred-row .v { font-family: var(--mono); color: var(--ink); text-align: right; word-break: break-all; }
+  .cred-extra { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--ink-soft); }
+  h3.role { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 32px 0 14px; }
+  h3.role .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--role-color); flex-shrink: 0; }
+  h3.role.trav { --role-color: var(--trav); } h3.role.oper { --role-color: var(--oper); }
+  h3.role.agt  { --role-color: var(--agt); }  h3.role.adm  { --role-color: var(--adm); }
+  .cred-grid.trav .cred-card { --role-color: var(--trav); } .cred-grid.oper .cred-card { --role-color: var(--oper); }
+  .cred-grid.agt .cred-card  { --role-color: var(--agt); }  .cred-grid.adm .cred-card  { --role-color: var(--adm); }
+  .cred-grid.ref .cred-card  { --role-color: var(--ink-faint); }
+
+  /* Checklist table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-raised); }
+  table.checklist { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+  table.checklist th { text-align: left; padding: 10px 12px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; position: sticky; top: 0; }
+  table.checklist td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.checklist tr:nth-child(even) td { background: color-mix(in srgb, var(--paper) 55%, var(--paper-raised)); }
+  td.id { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
+  td.scenario { font-weight: 600; min-width: 160px; }
+  td.priority { white-space: nowrap; }
+  .pill { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+  .pill.high { background: var(--high-soft); color: var(--high); }
+  .pill.medium { background: var(--med-soft); color: var(--med); }
+  .pill.low { background: var(--low-soft); color: var(--low); }
+
+  details.section-block { margin-bottom: 10px; }
+  details.section-block > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  details.section-block > summary::-webkit-details-marker { display: none; }
+  details.section-block > summary::before { content: "▸"; font-size: 12px; color: var(--ink-faint); transition: transform .15s ease; }
+  details.section-block[open] > summary::before { transform: rotate(90deg); }
+
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: 12.5px; font-family: var(--mono); }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Test Plan &amp; Credentials &middot; All 4 Roles</p>
+    <h1>UrRoute — End-to-End Test Plan</h1>
+    <p class="dek">Everything needed to run a real, multi-person test pass across the whole app — Traveler, Operator, Support Agent, and Admin — with dedicated accounts for each role and a scenario-by-scenario checklist covering every feature currently in the product.</p>
+    <div class="meta-row">
+      <span>16 fresh test accounts + 8 bonus reference accounts</span>
+      <span>77 test scenarios across 6 categories</span>
+      <span>Companion file: <b>UrRoute-QA-Test-Plan.xlsx</b> (status-tracking checklist)</span>
+    </div>
+    <div class="scorecard">
+      <div class="stat trav"><div class="n">4</div><div class="l">Traveler accounts</div></div>
+      <div class="stat oper"><div class="n">4</div><div class="l">Operator accounts</div></div>
+      <div class="stat agt"><div class="n">4</div><div class="l">Agent accounts</div></div>
+      <div class="stat adm"><div class="n">4</div><div class="l">Admin accounts</div></div>
+      <div class="stat"><div class="n">77</div><div class="l">Scenarios</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc" aria-label="Table of contents">
+    <a href="#start"><b>00</b>Before you start</a>
+    <a href="#credentials"><b>01</b>Test credentials</a>
+    <a href="#auth"><b>02</b>Auth &amp; onboarding</a>
+    <a href="#traveler"><b>03</b>Traveler</a>
+    <a href="#operator"><b>04</b>Operator</a>
+    <a href="#agent"><b>05</b>Support agent</a>
+    <a href="#admin"><b>06</b>Admin</a>
+    <a href="#integration"><b>07</b>Integration scenarios</a>
+  </nav>
+
+  <section id="start">
+    <h2>00 &middot; Before you start</h2>
+    <p class="section-sub">Read this first — it'll save everyone confusion mid-test.</p>
+
+    <div class="note"><span class="tag">Access</span><p>Whoever is hosting this app locally needs to share the live URL with the group (a deployed link, or a local-network/tunnel address) — <code>localhost</code> only works on the host's own machine. Everything below assumes you already have that URL.</p></div>
+    <div class="note"><span class="tag">Sessions</span><p>Login sessions expire after about 15 minutes of inactivity. If an action suddenly fails with an authentication error, that's expected — just log in again and continue.</p></div>
+    <div class="note"><span class="tag">Email banner</span><p>Traveler and Operator accounts may show a "please verify your email" banner. Email sending isn't configured in this test environment, so it's safe to ignore — it does not block any feature.</p></div>
+    <div class="note"><span class="tag">Operator-Test-4</span><p>This one account is <b>deliberately left unapproved (PENDING)</b> — it exists specifically to test the operator self-registration → admin-approval workflow. Please don't approve it outside of that scenario (AUTH-08 through AUTH-11, and INT-03).</p></div>
+    <div class="note"><span class="tag">Tracking</span><p>Use the companion <b>UrRoute-QA-Test-Plan.xlsx</b> workbook to actually mark each scenario's status (dropdown: Not Started / In Progress / Pass / Fail / Blocked) as you test — this page is the detailed reference for what to do and what to expect; the spreadsheet is where progress gets recorded.</p></div>
+    <div class="note"><span class="tag">Reporting a bug</span><p>Mark the row <b>Fail</b> in the spreadsheet, and in "Notes / Bugs Found" describe: what you did, what you expected, and what actually happened (with exact error text if shown). Even small UI glitches are worth noting.</p></div>
+  </section>
+
+  <section id="credentials">
+    <h2>01 &middot; Test credentials</h2>
+    <p class="section-sub">4 fresh accounts per role — enough for up to 4 people to test the same role in parallel without colliding. All passwords are role-specific and easy to type.</p>
+
+    <h3 class="role trav"><span class="dot"></span>Traveler — password for all 4: <code>TravelTest@2026</code></h3>
+    <div class="cred-grid trav">
+      <div class="cred-card"><div class="label">Traveler-Test-1</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler-test-1@urroute.in</span></div><div class="cred-extra">URID USR-MHPPWTU</div></div>
+      <div class="cred-card"><div class="label">Traveler-Test-2</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler-test-2@urroute.in</span></div><div class="cred-extra">URID USR-JSMGYMT</div></div>
+      <div class="cred-card"><div class="label">Traveler-Test-3</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler-test-3@urroute.in</span></div><div class="cred-extra">URID USR-XZJHNQQ</div></div>
+      <div class="cred-card"><div class="label">Traveler-Test-4</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler-test-4@urroute.in</span></div><div class="cred-extra">URID USR-HGTXGRQ</div></div>
+    </div>
+
+    <h3 class="role oper"><span class="dot"></span>Operator — password for all 4: <code>OperatorTest@2026</code></h3>
+    <div class="cred-grid oper">
+      <div class="cred-card"><div class="label">Operator-Test-1</div><div class="cred-row"><span class="k">Email</span><span class="v">operator-test-1@urroute.in</span></div><div class="cred-extra">QA Test Travels 1 &middot; OPR-MSXKJHZ &middot; <b>ACTIVE</b></div></div>
+      <div class="cred-card"><div class="label">Operator-Test-2</div><div class="cred-row"><span class="k">Email</span><span class="v">operator-test-2@urroute.in</span></div><div class="cred-extra">QA Test Travels 2 &middot; OPR-MKBWNVV &middot; <b>ACTIVE</b></div></div>
+      <div class="cred-card"><div class="label">Operator-Test-3</div><div class="cred-row"><span class="k">Email</span><span class="v">operator-test-3@urroute.in</span></div><div class="cred-extra">QA Test Travels 3 &middot; OPR-MVGSRGR &middot; <b>ACTIVE</b></div></div>
+      <div class="cred-card"><div class="label">Operator-Test-4</div><div class="cred-row"><span class="k">Email</span><span class="v">operator-test-4@urroute.in</span></div><div class="cred-extra">QA Test Travels 4 &middot; OPR-MAWYNKF &middot; <b>PENDING</b> — reserved for the approval-workflow test, see §00</div></div>
+    </div>
+
+    <h3 class="role agt"><span class="dot"></span>Support Agent — password for all 4: <code>AgentTest@2026</code></h3>
+    <div class="cred-grid agt">
+      <div class="cred-card"><div class="label">Agent-Test-1</div><div class="cred-row"><span class="k">Email</span><span class="v">agent-test-1@urroute.in</span></div><div class="cred-extra">URID SUP-SNENVGB</div></div>
+      <div class="cred-card"><div class="label">Agent-Test-2</div><div class="cred-row"><span class="k">Email</span><span class="v">agent-test-2@urroute.in</span></div><div class="cred-extra">URID SUP-UDAMSRC</div></div>
+      <div class="cred-card"><div class="label">Agent-Test-3</div><div class="cred-row"><span class="k">Email</span><span class="v">agent-test-3@urroute.in</span></div><div class="cred-extra">URID SUP-AWZXVYJ</div></div>
+      <div class="cred-card"><div class="label">Agent-Test-4</div><div class="cred-row"><span class="k">Email</span><span class="v">agent-test-4@urroute.in</span></div><div class="cred-extra">URID SUP-XRMYAML</div></div>
+    </div>
+
+    <h3 class="role adm"><span class="dot"></span>Admin — password for all 4: <code>AdminTest@2026</code></h3>
+    <div class="cred-grid adm">
+      <div class="cred-card"><div class="label">Admin-Test-1</div><div class="cred-row"><span class="k">Email</span><span class="v">admin-test-1@urroute.in</span></div><div class="cred-extra">URID SUP-FVFCZRT</div></div>
+      <div class="cred-card"><div class="label">Admin-Test-2</div><div class="cred-row"><span class="k">Email</span><span class="v">admin-test-2@urroute.in</span></div><div class="cred-extra">URID SUP-PMJMLSU</div></div>
+      <div class="cred-card"><div class="label">Admin-Test-3</div><div class="cred-row"><span class="k">Email</span><span class="v">admin-test-3@urroute.in</span></div><div class="cred-extra">URID SUP-AABWRPP</div></div>
+      <div class="cred-card"><div class="label">Admin-Test-4</div><div class="cred-row"><span class="k">Email</span><span class="v">admin-test-4@urroute.in</span></div><div class="cred-extra">URID SUP-RMRJHQU</div></div>
+    </div>
+
+    <h3 class="role" style="--role-color: var(--ink-faint)"><span class="dot"></span>Bonus reference accounts — pre-loaded with real data, useful for viewing existing history without building it from scratch</h3>
+    <div class="cred-grid ref">
+      <div class="cred-card"><div class="label">Admin (primary)</div><div class="cred-row"><span class="k">Email</span><span class="v">admin@urroute.in</span></div><div class="cred-row"><span class="k">Password</span><span class="v">Admin@1234</span></div></div>
+      <div class="cred-card"><div class="label">Agent (ref) 1 / 2</div><div class="cred-row"><span class="k">Email</span><span class="v">agent1@urroute.in</span></div><div class="cred-row"><span class="k">/ agent2@</span><span class="v">Agent@1234</span></div></div>
+      <div class="cred-card"><div class="label">Traveler (ref) — Aisha Khan</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler1@urroute.in</span></div><div class="cred-row"><span class="k">Password</span><span class="v">Travel@1234</span></div><div class="cred-extra">Has real booking &amp; reward history</div></div>
+      <div class="cred-card"><div class="label">Traveler (ref) — Kiran Reddy</div><div class="cred-row"><span class="k">Email</span><span class="v">traveler2@urroute.in</span></div><div class="cred-row"><span class="k">Password</span><span class="v">Travel@1234</span></div></div>
+      <div class="cred-card"><div class="label">KPN Travels (operator)</div><div class="cred-row"><span class="k">Email</span><span class="v">kpn@urroute.in</span></div><div class="cred-row"><span class="k">Password</span><span class="v">Operator@1234</span></div><div class="cred-extra">ACTIVE, real routes/trips/bookings/offers already set up</div></div>
+      <div class="cred-card"><div class="label">VRL / SRS Travels</div><div class="cred-row"><span class="k">Email</span><span class="v">vrl@ / srs@urroute.in</span></div><div class="cred-row"><span class="k">Password</span><span class="v">Operator@1234</span></div></div>
+    </div>
+  </section>
+
+  <section id="auth">
+    <h2>02 &middot; Auth &amp; onboarding</h2>
+    <p class="section-sub">Registration, login, and the operator self-registration → admin-approval loop. 11 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="auth-body"></tbody>
+    </table></div>
+  </section>
+
+  <section id="traveler">
+    <h2>03 &middot; Traveler (User)</h2>
+    <p class="section-sub">Search, booking, payment, cancellation, wallet, referral, rewards, reviews, and support — the full traveler journey. 21 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="traveler-body"></tbody>
+    </table></div>
+  </section>
+
+  <section id="operator">
+    <h2>04 &middot; Operator</h2>
+    <p class="section-sub">Route/trip creation, loyalty offers, cancellation policy, analytics, and support — the full operator dashboard. 19 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="operator-body"></tbody>
+    </table></div>
+  </section>
+
+  <section id="agent">
+    <h2>05 &middot; Support Agent</h2>
+    <p class="section-sub">Ticket queue, URID verification, entity editing, and the resolution workflow. 13 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="agent-body"></tbody>
+    </table></div>
+  </section>
+
+  <section id="admin">
+    <h2>06 &middot; Admin</h2>
+    <p class="section-sub">Operator approval/suspension, agent management, platform analytics, and status incidents. 8 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="admin-body"></tbody>
+    </table></div>
+  </section>
+
+  <section id="integration">
+    <h2>07 &middot; Integration scenarios</h2>
+    <p class="section-sub">Flows that cross multiple roles in a single test — the most realistic end-to-end checks. Best done with two people coordinating (e.g. one on Operator, one on Traveler). 5 scenarios.</p>
+    <div class="table-wrap"><table class="checklist">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Steps</th><th>Expected result</th><th>Priority</th></tr></thead>
+      <tbody id="integration-body"></tbody>
+    </table></div>
+  </section>
+
+  <footer>UrRoute End-to-End Test Plan &middot; pair with UrRoute-QA-Test-Plan.xlsx for status tracking</footer>
+</div>
+
+<script>
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function renderTable(bodyId, rows){
+  const tbody = document.getElementById(bodyId);
+  tbody.innerHTML = rows.map(([id, scenario, steps, expected, priority]) => `
+    <tr>
+      <td class="id">${id}</td>
+      <td class="scenario">${esc(scenario)}</td>
+      <td>${esc(steps)}</td>
+      <td>${esc(expected)}</td>
+      <td class="priority"><span class="pill ${priority.toLowerCase()}">${priority}</span></td>
+    </tr>`).join("");
+}
+
+const authRows = [["AUTH-01","Register a new traveler account","Go to /register. Fill name, email, phone, password. Submit.","Account created, auto-logged in, redirected to traveler dashboard.","High"],["AUTH-02","Login with correct credentials","Go to /login. Enter a valid test account's email + password.","Logged in, redirected to the correct role home (dashboard/operator/agent/admin).","High"],["AUTH-03","Login with wrong password","Enter a valid email with an incorrect password.","Clean 'Invalid credentials' error — no crash, and it should NOT reveal whether the email exists.","Medium"],["AUTH-04","Logout","Click Logout from any logged-in area.","Session ends; visiting a protected page redirects to /login.","Medium"],["AUTH-05","Forgot password request","Go to /forgot-password, submit a registered email.","Generic confirmation shown, regardless of whether the email is registered (no account-existence leak).","Low"],["AUTH-06","Session expiry handling","Log in, wait 15+ minutes without activity, then try an action (e.g. booking).","A clear 'please log in again' / redirect to login — not a silent failure or crash.","Medium"],["AUTH-07","Operator self-registration","Go to /register/operator. Fill owner + company details. Submit.","Operator account created with status PENDING; a URID (OPR-xxxxxxx) is assigned; owner is auto-logged in.","High"],["AUTH-08","Pending-approval banner shows","Log in as Operator-Test-4 (status PENDING). Visit the operator dashboard.","An amber 'awaiting admin approval' banner is visible on every dashboard page.","High"],["AUTH-09","Pending operator is blocked from publishing","As Operator-Test-4, try to create a new route.","Action is rejected with a clear 'must be active' error — dashboard is still viewable, but writes are blocked.","High"],["AUTH-10","Admin approves a pending operator","Log in as any Admin-Test account. Go to Admin > Operators. Find Operator-Test-4 (QA Test Travels 4) and approve it.","Operator status flips to ACTIVE.","High"],["AUTH-11","Approved operator gains full access","Log back in as Operator-Test-4 after approval.","Pending banner is gone; route/trip creation now works.","High"]];
+const travelerRows = [["TRAV-01","Search buses — hero search bar","On the homepage, enter an origin/destination (e.g. Chennai → Bengaluru) and a future date. Click Search.","Search results page shows matching trips for that route and date.","High"],["TRAV-02","Search via 'Popular Routes' cards","On the homepage, click any Popular Routes card.","Navigates to search results already filtered to that route (not an empty results page).","High"],["TRAV-03","Change date/passenger count and re-search","On the search results page, change the date or passenger count.","Results update to match the new criteria.","Medium"],["TRAV-04","View trip detail / seat map","Click into any search result.","Seat layout, pricing, amenities, and operator details display correctly.","Medium"],["TRAV-05","Book a trip (happy path)","Select 1-2 seats, enter passenger details (name, age, gender, phone), proceed.","Booking is created with status PENDING and a valid PNR; fare breakdown shown.","High"],["TRAV-06","Loyalty discount applied at booking","Book a second/third trip with the same operator as a prior completed trip.","If eligible for a loyalty tier, the discount is reflected in the fare breakdown.","Medium"],["TRAV-07","Attempt booking on a fully-booked trip","Try to select more seats than are available on a trip.","Clear error — no overbooking allowed.","Medium"],["TRAV-08","View 'My Bookings'","Go to Bookings from the traveler nav.","All bookings made by this account are listed with correct status/PNR/fare.","Medium"],["TRAV-09","View a booking's ticket","Open a confirmed booking and view its ticket page.","PNR, passenger list, seat numbers, and trip details display correctly.","Low"],["TRAV-10","Cancel a booking","Cancel a PENDING or CONFIRMED booking.","Status flips to CANCELLED; refund amount (if any) follows the operator's cancellation policy.","High"],["TRAV-11","View Wallet","Go to Wallet from the traveler nav.","Balance and transaction history display correctly (e.g. referral credits).","Low"],["TRAV-12","Referral flow","Copy your referral code (Profile or Referral page). Register a NEW account using it, then have that account complete its first CONFIRMED booking.","The referring account's wallet is credited (e.g. ₹50) once the referee's first booking confirms.","Medium"],["TRAV-13","View Rewards / Loyalty progress","Go to Rewards. Select an operator you've booked with.","Current tier, completed-trip count, and unlocked rewards display correctly.","Medium"],["TRAV-14","Add/remove a Favourite route","On a search result or route, click 'Add to favourites', then remove it.","Route appears in your Favourites list, then disappears after removing.","Low"],["TRAV-15","Leave a review","On a COMPLETED booking, submit a rating + review.","Review saved; operator's aggregate rating updates. A second review on the same booking should be rejected.","Low"],["TRAV-16","Update profile","Go to Profile. Update your name and/or phone number.","Changes save correctly.","Low"],["TRAV-17","Clear phone number","On Profile, clear the phone field entirely and save.","Saves successfully with phone removed (this was a bug — now fixed, please confirm).","Medium"],["TRAV-18","Raise a support ticket","Go to Support > Raise a Ticket. Fill category, subject, description.","Ticket is created and auto-linked to your account (no URID entry needed).","High"],["TRAV-19","View ticket + reply","Open your raised ticket, send a follow-up message.","Message appears in the thread; if an agent replies, it should also show up here.","Medium"],["TRAV-20","Use the chat/support widget","Open the chat widget from any page and send a message.","Widget responds (bot reply or graceful fallback message) without erroring.","Low"],["TRAV-21","Past-trip regression check","Search for TODAY's date on a route with an early-morning departure, after that time has passed.","The already-departed trip should NOT appear in results (recently fixed bug — please confirm it stays fixed).","High"]];
+const operatorRows = [["OP-01","View dashboard (as a fresh/active operator)","Log in as any Operator-Test account.","Dashboard shows correct stats (routes/trips/bookings/revenue), all starting at zero for a fresh account.","Low"],["OP-02","Create a new route — full wizard","Go to Routes > Add Route. Enter origin/destination (use city autocomplete), departure & arrival time (test AM/PM both ways), availability window (From/Until dates), base price. Preview, then Publish.","Route is created; duration is calculated correctly (including overnight routes crossing midnight); trips are auto-generated across the whole availability window.","High"],["OP-03","Verify auto-generated trips","After OP-02, go to Trips and filter by the new route.","One trip exists per day in the availability window, with correct departure times.","High"],["OP-04","Edit an existing route","Open a route you created, change its price or times, save.","Changes persist and reflect on the route detail/list.","Medium"],["OP-05","Delete a route — cascade check","Delete a route that has auto-generated future trips.","The route disappears from your list AND its future trips are cancelled (not left bookable) — recently fixed bug, please confirm.","High"],["OP-06","Create a trip manually","Go to Trips > Add Trip. Fill bus name, seat type/layout, pricing, amenities, departure/arrival.","Trip is created with the correct seat map generated.","Medium"],["OP-07","Edit a trip","Open an existing trip, change its bus name or price.","Changes save correctly.","Low"],["OP-08","Mark a trip as Completed","On a trip that has at least one real booking, change its status to Completed.","All PENDING/CONFIRMED bookings on it flip to COMPLETED; the traveler's loyalty reward progress advances (confirm via the Traveler test account used to book it).","High"],["OP-09","View trip manifest","Open a trip with bookings and view its Manifest.","Full passenger list (name, age, gender, seat, phone) displays correctly.","Medium"],["OP-10","Create loyalty offer templates","Go to Offers > New. Create templates for LEVEL_1 through LEVEL_4 with different discount types (percentage / flat) and group bonuses.","Each level saves; a duplicate level for the same operator is rejected.","Medium"],["OP-11","Edit an offer template","Open an existing offer template and change its discount value.","Changes save correctly.","Low"],["OP-12","Delete an offer template","Delete one of your offer templates.","It disappears from the active offers list (recently added feature, please confirm it works).","Medium"],["OP-13","Set cancellation policy","Go to Settings > Cancellation Policy. Define refund tiers (e.g. % refund by time-before-departure).","Policy saves and is applied when a traveler cancels a booking on your routes.","Medium"],["OP-14","View bookings list","Go to Bookings.","All bookings across your routes/trips are listed with correct status and fare.","Low"],["OP-15","View analytics","Go to Analytics.","Trip occupancy displays correctly. (Top-line revenue/booking KPIs may show zero — this depends on a scheduled aggregation job, not a bug to report.)","Low"],["OP-16","View revenue page","Go to Revenue.","Revenue figures reflect your confirmed/completed bookings.","Low"],["OP-17","Update operator profile/settings","Go to Profile/Settings. Update company description, logo URL, contact info, address.","Changes save and reflect across the dashboard.","Low"],["OP-18","Raise a support ticket as operator","Go to Support > Raise a Ticket.","Ticket is created and auto-linked to your operator account.","Medium"],["OP-19","Reply on a ticket","Open your ticket, send a message; if an agent replies, confirm it appears.","Message thread updates correctly both ways.","Low"]];
+const agentRows = [["AGT-01","View ticket queue","Log in as any Agent-Test account. Go to Tickets.","Open / in-progress / bot-handled tickets are listed correctly.","High"],["AGT-02","Claim a bot-handled ticket","Open a ticket marked 'Bot handled', click Take Over.","Ticket becomes assigned to you; you can now reply.","Medium"],["AGT-03","Reply to a customer/operator","On any open ticket, send a message.","Message appears in the thread; the customer/operator should see it on their side.","Medium"],["AGT-04","Attach an entity via URID","Open a ticket with no entity attached. Paste an Operator or Traveler test account's URID (OPR-... or USR-...) and submit.","Ticket correctly routes to the Operator or User edit flow depending on the URID prefix; a SUP- code should be rejected with a clear error.","High"],["AGT-05","Verify the URID before editing","On an attached ticket, type the WRONG URID first, then the correct one.","Wrong URID → generic 'not verified' response revealing nothing; correct URID → unlocks the edit view.","High"],["AGT-06","View read-only context","After verifying, view the entity's context panel.","For an Operator: routes + offer levels shown. For a User: recent bookings shown.","Medium"],["AGT-07","Edit Operator details and resolve","Edit an Operator's contact info, write resolution comments (10+ characters), confirm & resolve.","Ticket flips to RESOLVED, a system message is posted, and the operator should see the update reflected on their side.","High"],["AGT-08","Edit User details and resolve","Edit a User's name/phone, write resolution comments, confirm & resolve.","Ticket flips to RESOLVED, a system message is posted, and the traveler should see the change on their side.","High"],["AGT-09","Attempt to re-edit a resolved ticket","Try to submit another edit on the ticket you just resolved in AGT-07/08.","Should be blocked with a clear 'ticket already resolved' error (recently fixed bug, please confirm).","Medium"],["AGT-10","Look up an operator directly by URID","Go to Agent > Operators. Enter an Operator test account's URID.","Returns that operator's basic profile, routes, and recent bookings (read-only).","Medium"],["AGT-11","View a booking detail","From a ticket or booking reference, open the agent booking-detail view.","Full booking details display correctly.","Low"],["AGT-12","Search/view a user detail","Go to Agent > Users (if linked from a ticket) and search by name/email/phone.","Correct user profile and booking history display.","Low"],["AGT-13","Close a ticket","On a resolved (or any open) ticket, mark it Closed.","Status updates to CLOSED; no further replies are possible.","Low"]];
+const adminRows = [["ADM-01","View all operators","Log in as any Admin-Test account. Go to Admin > Operators.","All operators listed with correct status (ACTIVE/PENDING/SUSPENDED); filterable by status.","High"],["ADM-02","Approve a pending operator","Find a PENDING operator (e.g. Operator-Test-4, if not already approved) and approve it.","Status flips to ACTIVE immediately.","High"],["ADM-03","Suspend an operator","Suspend one of the ACTIVE test operators (e.g. Operator-Test-3), then log in as that operator.","Operator dashboard shows a red 'suspended' banner; route/trip creation should be blocked. Remember to re-activate it afterward.","Medium"],["ADM-04","Create a new agent account","Go to Admin > Agents > Add Agent. Fill name/email/password.","Agent created successfully and can log in with a valid SUP- URID assigned.","Medium"],["ADM-05","View agents list","Go to Admin > Agents.","All agent accounts listed correctly.","Low"],["ADM-06","View platform analytics","Go to Admin > Analytics.","Platform-wide stats display (may show zero for KPIs pending a scheduled aggregation job — not a bug).","Low"],["ADM-07","Manage status-page incidents","Go to Admin > Status. Create a new incident, then update/resolve it.","Incident appears on the public status page while open, and reflects the resolution once closed.","Medium"],["ADM-08","View support overview","Go to Admin > Support.","Ticket volumes/queue overview displays correctly.","Low"]];
+const integrationRows = [["INT-01","Route → search → booking → operator sees it","As an Operator-Test account, create a new route + trips. As a Traveler-Test account, search for and book that exact route. As the same operator, check Bookings.","The new booking appears in the operator's bookings list immediately.","High"],["INT-02","Ticket raised → agent resolves → user sees resolution","As a Traveler-Test account, raise a ticket. As an Agent-Test account, claim, verify (if needed), edit, and resolve it. Back on the Traveler account, check the ticket.","Ticket shows RESOLVED with the agent's resolution message visible to the traveler.","High"],["INT-03","Operator self-registration → admin approval → operator publishes","Use Operator-Test-4 (PENDING). As any Admin-Test account, approve it. Back on Operator-Test-4, create a route.","Route creation succeeds only after approval — confirm it was blocked before and works after.","High"],["INT-04","Referral credit end-to-end","As Traveler-Test-1, get your referral code. Register a brand-new account with it (use your own new email). Complete that new account's first CONFIRMED booking (needs a successful payment or a manual status flip if payment gateway isn't configured in this environment).","Traveler-Test-1's wallet balance increases by the referral credit amount.","Medium"],["INT-05","Trip completion → reward progress → discount applied","As an Operator-Test account, mark a trip with a real Traveler-Test booking as Completed. As that Traveler-Test account, check Rewards, then book again with the same operator.","Reward progress increments after completion; if a tier is unlocked, the next booking reflects the discount.","Medium"]];
+
+renderTable("auth-body", authRows);
+renderTable("traveler-body", travelerRows);
+renderTable("operator-body", operatorRows);
+renderTable("agent-body", agentRows);
+renderTable("admin-body", adminRows);
+renderTable("integration-body", integrationRows);
+</script>

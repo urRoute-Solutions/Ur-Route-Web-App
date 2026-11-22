@@ -42,3 +42,6 @@ logs/
 
 # claude code internals
 .claude/
+
+# scratch directory
+/scratch/

@@ -1,14 +1,14 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Bus, ArrowRight, Users, CheckCircle, Lock, ChevronRight, ArrowLeft, Gift } from "lucide-react";
+import { Bus, ArrowRight, Users, CheckCircle, Lock, ChevronRight, ArrowLeft, Gift, Trophy, Crown, Sparkles, CheckCircle2, ShieldCheck, Ticket, User, Star, MapPin, Clock, CircleDot } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -29,12 +29,12 @@ interface TripInfo {
 interface RewardProgress { currentLevel: string; completedTrips: number }
 interface Passenger { name: string; age: string; gender: string; seatLabel: string; phone: string }
 
-// ── Level config ─────────────────────────────────────────────────────────────
-const LEVEL_META: Record<string, { tag: string; label: string; color: string; bg: string; ring: string }> = {
-  LEVEL_1: { tag: "L1", label: "Level 1 · Welcome",   color: "text-slate-700 dark:text-slate-200",   bg: "bg-slate-100 dark:bg-slate-800",    ring: "ring-slate-400" },
-  LEVEL_2: { tag: "L2", label: "Level 2 · Stay",      color: "text-blue-700 dark:text-blue-300",     bg: "bg-blue-50 dark:bg-blue-900/40",    ring: "ring-blue-400" },
-  LEVEL_3: { tag: "L3", label: "Level 3 · Loyalty",   color: "text-purple-700 dark:text-purple-300", bg: "bg-purple-50 dark:bg-purple-900/40",ring: "ring-purple-400" },
-  LEVEL_4: { tag: "L4", label: "Level 4 · Champion",  color: "text-amber-700 dark:text-amber-300",   bg: "bg-amber-50 dark:bg-amber-900/40",  ring: "ring-amber-400" },
+// ── Level config matching UrRoute Brand Palette ─────────────────────────────
+const LEVEL_META: Record<string, { tag: string; label: string; color: string; bg: string; border: string; ring: string; isVip?: boolean }> = {
+  LEVEL_1: { tag: "L1", label: "Level 1 · Welcome",   color: "text-[#08254B]", bg: "bg-[#EEF2FF]", border: "border-[#08254B]/20", ring: "ring-[#08254B]" },
+  LEVEL_2: { tag: "L2", label: "Level 2 · Explorer",  color: "text-[#E68A00]", bg: "bg-[#FFF8EE]", border: "border-[#F6B21A]/30", ring: "ring-[#F6B21A]" },
+  LEVEL_3: { tag: "L3", label: "Level 3 · Loyalty",   color: "text-[#C47000]", bg: "bg-[#FFF3E0]", border: "border-[#E68A00]/30", ring: "ring-[#E68A00]" },
+  LEVEL_4: { tag: "L4", label: "Level 4 · Champion VIP", color: "text-[#F6B21A]", bg: "bg-[#08254B]", border: "border-[#F6B21A]", ring: "ring-[#F6B21A]", isVip: true },
 };
 const LEVEL_ORDER = ["LEVEL_1","LEVEL_2","LEVEL_3","LEVEL_4"];
 
@@ -48,25 +48,37 @@ function discountText(o: OfferInfo) {
 function StepBar({ step }: { step: number }) {
   const steps = ["Your Deal", "Choose Seats", "Passenger Details"];
   return (
-    <div className="flex items-center gap-0 mb-8">
-      {steps.map((s, i) => (
-        <div key={s} className="flex items-center flex-1 last:flex-none">
-          <div className="flex flex-col items-center gap-1">
-            <div className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all",
-              i < step  ? "bg-primary text-white" :
-              i === step ? "bg-primary text-white ring-4 ring-primary/20 scale-110" :
-                          "bg-muted text-muted-foreground"
-            )}>
-              {i < step ? <CheckCircle className="h-4 w-4" /> : i + 1}
+    <div className="flex items-center gap-0 mb-8 max-w-xl mx-auto">
+      {steps.map((s, i) => {
+        const isDone = i < step;
+        const isCurrent = i === step;
+        return (
+          <div key={s} className="flex items-center flex-1 last:flex-none">
+            <div className="flex flex-col items-center gap-1.5 relative">
+              <div className={cn(
+                "w-9 h-9 rounded-full flex items-center justify-center text-xs font-black transition-all duration-300 shadow-sm",
+                isDone ? "bg-[#08254B] text-[#F6B21A]" :
+                isCurrent ? "bg-[#F6B21A] text-[#08254B] ring-4 ring-[#F6B21A]/30 scale-110 shadow-md" :
+                "bg-white text-gray-400 border border-[#EAD8B6]"
+              )}>
+                {isDone ? <CheckCircle2 className="h-5 w-5 text-[#F6B21A]" /> : i + 1}
+              </div>
+              <span className={cn(
+                "text-xs font-extrabold whitespace-nowrap tracking-tight",
+                isCurrent ? "text-[#08254B]" : isDone ? "text-[#08254B]/80" : "text-gray-400"
+              )}>
+                {s}
+              </span>
             </div>
-            <span className={cn("text-[10px] font-semibold whitespace-nowrap", i === step ? "text-primary" : "text-muted-foreground")}>{s}</span>
+            {i < steps.length - 1 && (
+              <div className={cn(
+                "h-[3px] flex-1 mx-3 -mt-5 rounded-full transition-all duration-300",
+                i < step ? "bg-[#08254B]" : "bg-[#EAD8B6]"
+              )} />
+            )}
           </div>
-          {i < steps.length - 1 && (
-            <div className={cn("h-0.5 flex-1 mx-2 mt-[-12px] rounded", i < step ? "bg-primary" : "bg-border")} />
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -92,49 +104,71 @@ function StepDeal({
 
   return (
     <div className="space-y-6">
-      {/* Trip summary pill */}
-      <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3">
-        <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
-          <Bus className="h-4 w-4 text-white" />
+      {/* Trip summary banner */}
+      <div className="flex items-center gap-4 bg-white rounded-2xl p-4 shadow-sm border border-[#EAD8B6]">
+        <div className="w-12 h-12 rounded-xl bg-[#08254B] flex items-center justify-center shrink-0 shadow-sm">
+          <Bus className="h-6 w-6 text-[#F6B21A]" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-sm">{trip.route.origin} → {trip.route.destination}</p>
-          <p className="text-xs text-muted-foreground">{trip.operator.name} · {depStr} – {arrStr} · {Math.floor(durMins/60)}h {durMins%60}m</p>
+          <div className="flex items-center gap-2">
+            <p className="font-black text-base text-[#08254B] uppercase tracking-wide">
+              {trip.route.origin} → {trip.route.destination}
+            </p>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF8EE] text-[#E68A00] border border-[#EAD8B6]">
+              {trip.operator.name}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-gray-500 mt-0.5">
+            {depStr} – {arrStr} · {Math.floor(durMins/60)}h {durMins%60}m · {trip.busName}
+          </p>
         </div>
         <div className="text-right shrink-0">
-          <p className="font-extrabold text-lg">₹{(trip.basePriceMinor/100).toFixed(0)}</p>
-          <p className="text-[10px] text-muted-foreground">per seat</p>
+          <p className="font-black text-xl text-[#08254B]">₹{(trip.basePriceMinor/100).toFixed(0)}</p>
+          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">per seat</p>
         </div>
       </div>
 
-      {/* Big flashy deal hero */}
+      {/* Royal Deal Hero Card */}
       {activeOffer && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary/90 to-action p-6 text-white">
-          <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-white/5 -translate-y-8 translate-x-8" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-white/5 translate-y-6 -translate-x-6" />
-          <div className="relative">
-            <div className="flex items-center gap-1.5 mb-1">
-              <Gift className="h-3.5 w-3.5 text-white/70" />
-              <p className="text-white/70 text-xs font-bold uppercase tracking-widest">Your Personal Deal</p>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#08254B] via-[#0A2E5C] to-[#051934] p-7 text-white shadow-xl border-2 border-[#F6B21A]/40">
+          {/* Subtle background glow accents */}
+          <div className="absolute -top-10 -right-10 w-48 h-48 rounded-full bg-[#F6B21A]/10 blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-[#E68A00]/10 blur-xl pointer-events-none" />
+          
+          <div className="relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
+                <Gift className="h-3.5 w-3.5 text-[#F6B21A]" />
+                <span className="text-[#FFF8EE] text-[10px] font-extrabold uppercase tracking-widest">Your Personal Deal</span>
+              </div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F6B21A] text-[#08254B]">
+                {userLevel.replace("_", " ")}
+              </span>
             </div>
-            <p className="font-black text-5xl leading-none mb-2">
+
+            <p className="font-black text-5xl sm:text-6xl text-[#F6B21A] leading-none mb-2 tracking-tight">
               {activeOffer.discountType === "PERCENTAGE"
                 ? `${activeOffer.percentage}% OFF`
                 : `₹${((activeOffer.flatAmountMinor ?? 0)/100).toFixed(0)} OFF`}
             </p>
-            <p className="text-white/80 text-sm font-semibold">{activeOffer.title}</p>
-            <p className="text-white/55 text-[11px] mt-1">Applies to your seat · Colleagues get 2% off each</p>
+            
+            <p className="text-white font-extrabold text-lg sm:text-xl mt-1">{activeOffer.title}</p>
+            <p className="text-white/70 text-xs sm:text-sm mt-1 font-medium leading-relaxed">
+              Applies to your seat · Colleagues get {activeOffer.groupBonusPerHead}% off each
+            </p>
+
             {activeOffer.description && (
-              <p className="text-white/50 text-xs mt-0.5">{activeOffer.description}</p>
+              <p className="text-white/60 text-xs mt-1.5 italic">{activeOffer.description}</p>
             )}
-            <div className="flex items-center gap-3 mt-4 flex-wrap">
+
+            <div className="flex items-center gap-2.5 mt-5 flex-wrap">
               {activeOffer.maxCapMinor && (
-                <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                <span className="bg-[#F6B21A]/15 text-[#F6B21A] border border-[#F6B21A]/30 text-xs font-bold px-3 py-1 rounded-full">
                   Max saving ₹{(activeOffer.maxCapMinor/100).toFixed(0)}
                 </span>
               )}
               {activeOffer.groupBonusPerHead > 0 && (
-                <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                <span className="bg-white/10 text-white border border-white/20 text-xs font-bold px-3 py-1 rounded-full">
                   Colleagues: {activeOffer.groupBonusPerHead}% off each (up to {activeOffer.groupBonusMaxHeads})
                 </span>
               )}
@@ -144,13 +178,17 @@ function StepDeal({
       )}
 
       {/* Your level + progress */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <div className="px-4 py-3 bg-muted/30 border-b border-border flex items-center justify-between">
-          <p className="text-sm font-bold">Your Loyalty Journey</p>
-          <span className="text-xs text-muted-foreground">{completedTrips} trip{completedTrips !== 1 ? "s" : ""} completed with this operator</span>
+      <div className="rounded-3xl bg-white border border-[#EAD8B6] overflow-hidden shadow-sm">
+        <div className="px-5 py-4 bg-[#FFF8EE] border-b border-[#EAD8B6] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-[#F6B21A]" />
+            <p className="text-sm font-black text-[#08254B]">Your Loyalty Journey</p>
+          </div>
+          <span className="text-xs font-bold text-gray-500">{completedTrips} trip{completedTrips !== 1 ? "s" : ""} completed</span>
         </div>
-        <div className="divide-y divide-border/50">
-          {offers.map((offer, i) => {
+
+        <div className="divide-y divide-[#EAD8B6]/50">
+          {offers.map((offer) => {
             const meta = LEVEL_META[offer.level] ?? LEVEL_META["LEVEL_1"]!;
             const isActive = offer.level === userLevel;
             const isUnlocked = LEVEL_ORDER.indexOf(offer.level) <= LEVEL_ORDER.indexOf(userLevel);
@@ -158,42 +196,65 @@ function StepDeal({
             const tripsNeeded = offer.unlockTripNumber - completedTrips;
 
             return (
-              <div key={offer.level} className={cn("flex items-start gap-3 px-4 py-3.5 transition-colors", isActive && "bg-primary/5")}>
+              <div key={offer.level} className={cn(
+                "flex items-start gap-4 px-5 py-4 transition-colors",
+                meta.isVip && isActive ? "bg-[#08254B] text-white" : isActive ? "bg-[#FFF8EE]" : "bg-white"
+              )}>
                 <div className={cn(
-                  "shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-xs font-black ring-2 mt-0.5",
-                  meta.bg, isActive ? meta.ring : "ring-border/50",
+                  "shrink-0 w-11 h-11 rounded-2xl flex items-center justify-center text-xs font-black shadow-sm mt-0.5",
+                  meta.isVip ? "bg-[#F6B21A] text-[#08254B]" : meta.bg,
                   !isUnlocked && "opacity-50"
                 )}>
-                  {meta.tag}
+                  {meta.isVip ? <Crown className="h-6 w-6 text-[#08254B]" /> : <span className={meta.color}>{meta.tag}</span>}
                 </div>
+
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={cn("text-xs font-black uppercase tracking-wide", isActive ? meta.color : "text-muted-foreground")}>
+                    <span className={cn(
+                      "text-xs font-black uppercase tracking-wider",
+                      meta.isVip && isActive ? "text-[#F6B21A]" : meta.color
+                    )}>
                       {meta.label}
                     </span>
-                    {isActive && <span className="text-[9px] font-black bg-primary text-white px-1.5 py-0.5 rounded-full">YOU ARE HERE</span>}
+                    {isActive && (
+                      <span className="text-[9px] font-black bg-[#F6B21A] text-[#08254B] px-2 py-0.5 rounded-full">
+                        YOU ARE HERE
+                      </span>
+                    )}
                     {isNext && tripsNeeded > 0 && (
-                      <span className="text-[9px] font-bold bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded-full">
+                      <span className="text-[9px] font-extrabold bg-[#FFF3E0] text-[#E68A00] border border-[#E68A00]/30 px-2 py-0.5 rounded-full">
                         {tripsNeeded} trip{tripsNeeded !== 1 ? "s" : ""} away!
                       </span>
                     )}
                   </div>
-                  <p className={cn("text-sm font-bold mt-0.5", isUnlocked ? meta.color : "text-muted-foreground")}>
+
+                  <p className={cn(
+                    "text-sm font-extrabold mt-0.5",
+                    meta.isVip && isActive ? "text-white" : "text-[#08254B]"
+                  )}>
                     {discountText(offer)}
                   </p>
+
                   {offer.description && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{offer.description}</p>
+                    <p className={cn("text-xs mt-0.5 leading-relaxed", meta.isVip && isActive ? "text-white/70" : "text-gray-500")}>
+                      {offer.description}
+                    </p>
                   )}
+
                   {offer.groupBonusPerHead > 0 && isUnlocked && (
-                    <p className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
-                      <Users className="h-3 w-3 shrink-0" /> +{offer.groupBonusPerHead}% per extra traveller
+                    <p className={cn(
+                      "flex items-center gap-1.5 text-xs font-bold mt-1.5",
+                      meta.isVip && isActive ? "text-[#F6B21A]" : "text-[#E68A00]"
+                    )}>
+                      <Users className="h-3.5 w-3.5 shrink-0" /> +{offer.groupBonusPerHead}% per extra traveller
                     </p>
                   )}
                 </div>
+
                 <div className="shrink-0 mt-1">
                   {isUnlocked
-                    ? <CheckCircle className="h-4 w-4 text-emerald-500" />
-                    : <Lock className={cn("h-4 w-4", isNext ? "text-amber-400" : "text-muted-foreground/40")} />
+                    ? <CheckCircle2 className="h-5 w-5 text-[#F6B21A]" />
+                    : <Lock className="h-5 w-5 text-gray-300" />
                   }
                 </div>
               </div>
@@ -202,7 +263,12 @@ function StepDeal({
         </div>
       </div>
 
-      <Button onClick={onNext} size="lg" variant="action" className="w-full font-black text-base gap-2">
+      <Button
+        onClick={onNext}
+        size="lg"
+        className="w-full font-black text-base gap-2 rounded-2xl py-6 transition-all hover:scale-[1.01] shadow-lg"
+        style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
+      >
         Select Seats <ChevronRight className="h-5 w-5" />
       </Button>
     </div>
@@ -210,6 +276,17 @@ function StepDeal({
 }
 
 // ── Step 2: Seat Map ──────────────────────────────────────────────────────────
+function seatNum(label: string): number {
+  const m = label.match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+
+function chunkRows<T>(arr: T[], size = 3): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) rows.push(arr.slice(i, i + size));
+  return rows;
+}
+
 function StepSeats({
   trip, selectedSeats, onToggle, onNext, onBack,
 }: {
@@ -220,87 +297,193 @@ function StepSeats({
   onBack: () => void;
 }) {
   const isSleeper = trip.seatType === "SLEEPER";
-  const lower = trip.seats.filter((s) => s.deck === "LOWER");
-  const upper = trip.seats.filter((s) => s.deck === "UPPER");
+  const bySeatNum = (a: SeatInfo, b: SeatInfo) => seatNum(a.label) - seatNum(b.label);
+  const lower = trip.seats.filter((s) => s.deck === "LOWER").sort(bySeatNum);
+  const upper = trip.seats.filter((s) => s.deck === "UPPER").sort(bySeatNum);
+  const seaterSeats = [...trip.seats].sort(bySeatNum);
   const available = trip.seats.filter((s) => !s.isBooked).length;
 
-  function SeatButton({ seat }: { seat: SeatInfo }) {
+  // A single "berth" — tall pod for sleeper decks, a shorter chair-like
+  // block for seaters. The physical shape is the whole point of this
+  // redesign: travelers should recognize it as an actual bus interior,
+  // not a generic grid of buttons.
+  function SeatPod({ seat, seater = false }: { seat: SeatInfo; seater?: boolean }) {
     const sel = selectedSeats.includes(seat.label);
+    const priceRupees = Math.round(seat.priceMinor / 100);
     return (
       <button
         disabled={seat.isBooked}
         onClick={() => !seat.isBooked && onToggle(seat.label)}
-        title={seat.label}
+        title={`${seat.label} · ₹${priceRupees}${seat.isLadies ? " · Ladies reserved" : ""}`}
         className={cn(
-          "rounded-lg border text-[11px] font-bold py-2 px-1 transition-all",
+          "group relative flex shrink-0 flex-col items-center justify-between overflow-hidden transition-all duration-200",
+          seater ? "w-14 h-12 rounded-lg" : "w-11 h-[4.5rem] rounded-t-2xl rounded-b-md",
+          "border-2 shadow-sm",
           seat.isBooked
-            ? "bg-muted/60 text-muted-foreground/40 border-muted cursor-not-allowed"
+            ? "cursor-not-allowed border-gray-200 bg-gray-100"
             : sel
-            ? "bg-primary text-white border-primary shadow-md scale-105"
-            : "bg-background border-border hover:border-primary hover:bg-primary/5 hover:scale-105"
+            ? "border-[#F6B21A] bg-[#FFF8EE] shadow-md -translate-y-0.5 ring-2 ring-[#F6B21A]/40"
+            : seat.isLadies
+            ? "border-pink-300 bg-pink-50 hover:-translate-y-0.5 hover:shadow-md"
+            : "border-[#EAD8B6] bg-white hover:border-[#08254B] hover:-translate-y-0.5 hover:shadow-md"
         )}
       >
-        {seat.label}
-        {seat.isLadies && !seat.isBooked && <span className="block text-[8px] text-pink-500 font-bold">F</span>}
+        {/* "Pillow" cap — only on sleeper berths, purely decorative */}
+        {!seater && (
+          <div className={cn(
+            "h-3 w-full shrink-0 border-b",
+            seat.isBooked ? "bg-gray-200 border-gray-300" :
+            sel ? "bg-[#F6B21A] border-[#E68A00]" :
+            seat.isLadies ? "bg-pink-200 border-pink-300" :
+            "bg-[#FFF8EE] border-[#EAD8B6]"
+          )} />
+        )}
+
+        {/* Booked seats get a diagonal "sold" texture instead of a price */}
+        {seat.isBooked && (
+          <div className="absolute inset-0 opacity-40" style={{
+            backgroundImage: "repeating-linear-gradient(135deg, #d1d5db 0 2px, transparent 2px 7px)",
+          }} />
+        )}
+
+        <span className={cn(
+          "relative z-10 text-[11px] font-black leading-none",
+          seat.isBooked ? "text-gray-300" : sel ? "text-[#08254B]" : seat.isLadies ? "text-pink-700" : "text-[#08254B]"
+        )}>
+          {seat.label}
+        </span>
+
+        {!seat.isBooked ? (
+          <span className={cn(
+            "relative z-10 text-[9px] font-extrabold leading-none pb-1.5",
+            sel ? "text-[#E68A00]" : "text-gray-400"
+          )}>
+            ₹{priceRupees}
+          </span>
+        ) : (
+          <span className="relative z-10 text-[8px] font-bold leading-none pb-1.5 text-gray-300">SOLD</span>
+        )}
+
+        {seat.isLadies && !seat.isBooked && (
+          <span className="absolute top-0.5 right-0.5 z-10 text-[7px] leading-none">♀</span>
+        )}
+        {sel && (
+          <span className="absolute top-0.5 right-0.5 z-10 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#08254B]">
+            <CheckCircle className="h-2.5 w-2.5 text-[#F6B21A]" />
+          </span>
+        )}
       </button>
     );
   }
 
+  // Renders one deck as a bus interior: a driver-end header, then rows built
+  // from the route's own layout (e.g. "2+1") — two berths, an aisle gap,
+  // then the remainder — with an Emergency Exit break partway down.
+  function DeckInterior({ label, seats }: { label: string; seats: SeatInfo[] }) {
+    const leftCount = parseInt(trip.layout.split("+")[0] ?? "2", 10) || 2;
+    const rowSize = leftCount + (parseInt(trip.layout.split("+")[1] ?? "1", 10) || 1);
+    const rows = chunkRows(seats, rowSize);
+    const exitAfterRow = Math.floor(rows.length / 2) - 1;
+
+    return (
+      <div className="rounded-3xl bg-white border-2 border-[#EAD8B6] overflow-hidden shadow-sm">
+        {/* Driver end */}
+        <div className="flex items-center justify-between px-5 py-3 bg-[#08254B]">
+          <p className="text-xs font-black uppercase tracking-wider text-[#F6B21A]">{label}</p>
+          <span className="flex items-center gap-1.5 text-[10px] font-bold text-white/60 uppercase tracking-wide">
+            <Bus className="h-3.5 w-3.5" /> Driver end
+          </span>
+        </div>
+
+        <div className="p-5 space-y-2.5" style={{ backgroundColor: "#FFFDF8" }}>
+          {rows.map((row, i) => (
+            <div key={i}>
+              <div className="flex items-end justify-center gap-3">
+                <div className="flex items-end gap-2">
+                  {row.slice(0, leftCount).map((s) => <SeatPod key={s.id} seat={s} />)}
+                </div>
+                {/* Aisle */}
+                <div className="w-6 shrink-0" />
+                <div className="flex items-end gap-2">
+                  {row.slice(leftCount).map((s) => <SeatPod key={s.id} seat={s} />)}
+                </div>
+              </div>
+              {i === exitAfterRow && rows.length > 3 && (
+                <div className="flex items-center gap-2 my-2.5 px-1">
+                  <div className="flex-1 border-t border-dashed border-[#EAD8B6]" />
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">Emergency Exit</span>
+                  <div className="flex-1 border-t border-dashed border-[#EAD8B6]" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-        <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded border border-border bg-background" />Available ({available})</span>
-        <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded bg-primary" />Selected ({selectedSeats.length})</span>
-        <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded bg-muted/60" />Booked</span>
-        <span className="flex items-center gap-1.5"><span className="text-pink-500 text-[10px] font-bold">F</span>Ladies</span>
+      <div className="flex items-center gap-4 text-xs font-bold text-gray-600 flex-wrap bg-white p-4 rounded-2xl border border-[#EAD8B6] shadow-sm">
+        <span className="flex items-center gap-2"><span className="w-4 h-5 rounded-t-md rounded-b-sm border-2 border-[#EAD8B6] bg-white" />Available ({available})</span>
+        <span className="flex items-center gap-2"><span className="w-4 h-5 rounded-t-md rounded-b-sm border-2 border-[#F6B21A] bg-[#FFF8EE]" />Selected ({selectedSeats.length})</span>
+        <span className="flex items-center gap-2"><span className="w-4 h-5 rounded-t-md rounded-b-sm bg-gray-100 border-2 border-gray-200" />Booked</span>
+        <span className="flex items-center gap-2"><span className="w-4 h-5 rounded-t-md rounded-b-sm border-2 border-pink-300 bg-pink-50" />Ladies Reserved</span>
       </div>
 
       {/* Deck layout */}
       {isSleeper ? (
-        <div className="space-y-4">
-          {[{ label: "Lower Deck", seats: lower }, { label: "Upper Deck", seats: upper }].map(({ label, seats }) => (
-            <div key={label} className="rounded-xl border border-border overflow-hidden">
-              <div className="px-4 py-2 bg-muted/30 border-b border-border">
-                <p className="text-xs font-bold text-muted-foreground">{label}</p>
-              </div>
-              <div className="p-3 grid grid-cols-6 sm:grid-cols-8 gap-2">
-                {seats.map((s) => <SeatButton key={s.id} seat={s} />)}
-              </div>
-            </div>
-          ))}
+        <div className="space-y-5">
+          <DeckInterior label="Lower Deck" seats={lower} />
+          <DeckInterior label="Upper Deck" seats={upper} />
         </div>
       ) : (
-        <div className="rounded-xl border border-border overflow-hidden">
-          <div className="px-4 py-2 bg-muted/30 border-b border-border">
-            <p className="text-xs font-bold text-muted-foreground">Seater Layout</p>
+        <div className="rounded-3xl bg-white border-2 border-[#EAD8B6] overflow-hidden shadow-sm">
+          <div className="flex items-center justify-between px-5 py-3 bg-[#08254B]">
+            <p className="text-xs font-black uppercase tracking-wider text-[#F6B21A]">Seater Layout</p>
+            <span className="flex items-center gap-1.5 text-[10px] font-bold text-white/60 uppercase tracking-wide">
+              <Bus className="h-3.5 w-3.5" /> Driver end
+            </span>
           </div>
-          <div className="p-3 grid grid-cols-5 sm:grid-cols-8 gap-2">
-            {trip.seats.map((s) => <SeatButton key={s.id} seat={s} />)}
+          <div className="p-5 space-y-2.5" style={{ backgroundColor: "#FFFDF8" }}>
+            {chunkRows(seaterSeats, 4).map((row, i) => (
+              <div key={i} className="flex items-center justify-center gap-3">
+                <div className="flex items-center gap-2">
+                  {row.slice(0, 2).map((s) => <SeatPod key={s.id} seat={s} seater />)}
+                </div>
+                <div className="w-6 shrink-0" />
+                <div className="flex items-center gap-2">
+                  {row.slice(2).map((s) => <SeatPod key={s.id} seat={s} seater />)}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
       {/* Selected count */}
       {selectedSeats.length > 0 && (
-        <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#08254B] text-white rounded-2xl p-4 flex items-center justify-between shadow-md">
           <div>
-            <p className="font-bold text-sm text-primary">{selectedSeats.length} seat{selectedSeats.length !== 1 ? "s" : ""} selected</p>
-            <p className="text-xs text-muted-foreground">{selectedSeats.join(", ")}</p>
+            <p className="font-black text-base text-[#F6B21A]">{selectedSeats.length} seat{selectedSeats.length !== 1 ? "s" : ""} selected</p>
+            <p className="text-xs text-white/70 font-medium">{selectedSeats.join(", ")}</p>
           </div>
-          <p className="font-extrabold text-lg">₹{(trip.basePriceMinor * selectedSeats.length / 100).toFixed(0)}</p>
+          <p className="font-black text-2xl text-[#F6B21A]">₹{(trip.basePriceMinor * selectedSeats.length / 100).toFixed(0)}</p>
         </div>
       )}
 
-      <div className="flex gap-3">
-        <Button onClick={onBack} variant="outline" className="flex-1">← Back</Button>
+      <div className="flex gap-4">
+        <Button onClick={onBack} variant="outline" className="flex-1 rounded-2xl py-6 font-extrabold border-[#EAD8B6]">
+          ← Back
+        </Button>
         <Button
           onClick={onNext}
-          variant="action"
           disabled={selectedSeats.length === 0}
-          className="flex-[2] font-black gap-2"
+          className="flex-[2] font-black text-base gap-2 rounded-2xl py-6 shadow-lg"
+          style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
         >
-          Continue <ChevronRight className="h-4 w-4" />
+          Continue <ChevronRight className="h-5 w-5" />
         </Button>
       </div>
     </div>
@@ -328,7 +511,6 @@ function StepPassengers({
   const guestCount = Math.max(0, selectedSeats.length - 1);
   const baseTotalMinor = pricePerSeat * selectedSeats.length;
 
-  // Primary traveler loyalty discount (no per-seat cap — total cap applied below)
   let primaryDiscountMinor = 0;
   if (activeOffer) {
     if (activeOffer.discountType === "PERCENTAGE" && activeOffer.percentage) {
@@ -338,7 +520,6 @@ function StepPassengers({
     }
   }
 
-  // Colleague discount: 2% per colleague (or operator's groupBonusPerHead)
   const colleagueRate = activeOffer && activeOffer.groupBonusPerHead > 0 ? activeOffer.groupBonusPerHead : 2;
   let colleagueDiscountMinor = 0;
   if (guestCount > 0) {
@@ -346,7 +527,6 @@ function StepPassengers({
     colleagueDiscountMinor = Math.round(pricePerSeat * (colleagueRate / 100) * heads);
   }
 
-  // Apply operator's max cap to the TOTAL discount (protects operators on group bookings)
   const rawDiscountMinor = primaryDiscountMinor + colleagueDiscountMinor;
   const maxCapMinor = activeOffer?.maxCapMinor ?? null;
   const totalDiscountMinor = maxCapMinor !== null ? Math.min(rawDiscountMinor, maxCapMinor) : rawDiscountMinor;
@@ -356,33 +536,35 @@ function StepPassengers({
   return (
     <div className="space-y-6">
       {/* Passenger forms */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <div className="px-4 py-3 bg-muted/30 border-b border-border flex items-center gap-2">
-          <Users className="h-4 w-4 text-muted-foreground" />
-          <p className="text-sm font-bold">Passenger Details</p>
+      <div className="rounded-3xl bg-white border border-[#EAD8B6] overflow-hidden shadow-sm">
+        <div className="px-5 py-4 bg-[#FFF8EE] border-b border-[#EAD8B6] flex items-center gap-2">
+          <Users className="h-5 w-5 text-[#08254B]" />
+          <p className="text-sm font-black text-[#08254B]">Passenger Details</p>
         </div>
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-[#EAD8B6]">
           {passengers.map((p, i) => (
-            <div key={i} className="p-4 space-y-3">
+            <div key={i} className="p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-primary text-white text-xs font-black flex items-center justify-center shrink-0">{i+1}</span>
-                <p className="text-sm font-semibold">Seat {p.seatLabel}</p>
-                {i === 0 && <span className="text-[10px] bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded-full">Primary Traveller</span>}
-                {i > 0 && <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold px-1.5 py-0.5 rounded-full">Guest</span>}
+                <span className="w-7 h-7 rounded-full bg-[#08254B] text-[#F6B21A] text-xs font-black flex items-center justify-center shrink-0">
+                  {i+1}
+                </span>
+                <p className="text-sm font-extrabold text-[#08254B]">Seat {p.seatLabel}</p>
+                {i === 0 && <span className="text-[10px] bg-[#08254B]/10 text-[#08254B] font-black px-2 py-0.5 rounded-full">Primary Traveller</span>}
+                {i > 0 && <span className="text-[10px] bg-[#FFF3E0] text-[#E68A00] font-black px-2 py-0.5 rounded-full">Guest</span>}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 space-y-1">
-                  <Label className="text-xs">Full name (as on ID)</Label>
-                  <Input value={p.name} onChange={(e) => onChange(i, "name", e.target.value)} placeholder="Full name" className="h-9" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2 space-y-1.5">
+                  <Label className="text-xs font-bold text-gray-700">Full name (as on ID)</Label>
+                  <Input value={p.name} onChange={(e) => onChange(i, "name", e.target.value)} placeholder="Full name" className="h-10 rounded-xl border-[#EAD8B6]" />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Age</Label>
-                  <Input value={p.age} onChange={(e) => onChange(i, "age", e.target.value)} placeholder="Age" type="number" min="1" max="120" className="h-9" />
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-gray-700">Age</Label>
+                  <Input value={p.age} onChange={(e) => onChange(i, "age", e.target.value)} placeholder="Age" type="number" min="1" max="120" className="h-10 rounded-xl border-[#EAD8B6]" />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Gender</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-gray-700">Gender</Label>
                   <Select value={p.gender} onValueChange={(v) => onChange(i, "gender", v)}>
-                    <SelectTrigger className="h-9"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger className="h-10 rounded-xl border-[#EAD8B6]"><SelectValue placeholder="Select" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="MALE">Male</SelectItem>
                       <SelectItem value="FEMALE">Female</SelectItem>
@@ -390,9 +572,9 @@ function StepPassengers({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="col-span-2 space-y-1">
-                  <Label className="text-xs">Mobile number</Label>
-                  <Input value={p.phone} onChange={(e) => onChange(i, "phone", e.target.value)} placeholder="10-digit mobile number" type="tel" maxLength={10} className="h-9" />
+                <div className="col-span-2 space-y-1.5">
+                  <Label className="text-xs font-bold text-gray-700">Mobile number</Label>
+                  <Input value={p.phone} onChange={(e) => onChange(i, "phone", e.target.value)} placeholder="10-digit mobile number" type="tel" maxLength={10} className="h-10 rounded-xl border-[#EAD8B6]" />
                 </div>
               </div>
             </div>
@@ -401,69 +583,71 @@ function StepPassengers({
       </div>
 
       {/* Fare breakdown */}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <div className="px-4 py-3 bg-muted/30 border-b border-border">
-          <p className="text-sm font-bold">Fare Summary</p>
+      <div className="rounded-3xl bg-white border border-[#EAD8B6] overflow-hidden shadow-sm">
+        <div className="px-5 py-4 bg-[#FFF8EE] border-b border-[#EAD8B6] flex items-center justify-between">
+          <p className="text-sm font-black text-[#08254B]">Fare Summary</p>
+          <Ticket className="h-4 w-4 text-[#F6B21A]" />
         </div>
-        <div className="px-4 py-3 space-y-2 text-sm">
-          {/* Base fares */}
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">1 primary seat × ₹{(pricePerSeat/100).toFixed(0)}</span>
-            <span>₹{(pricePerSeat/100).toFixed(0)}</span>
+        <div className="px-5 py-4 space-y-3 text-sm">
+          <div className="flex justify-between text-gray-600 font-medium">
+            <span>1 primary seat × ₹{(pricePerSeat/100).toFixed(0)}</span>
+            <span className="font-bold text-[#08254B]">₹{(pricePerSeat/100).toFixed(0)}</span>
           </div>
           {guestCount > 0 && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{guestCount} colleague seat{guestCount>1?"s":""} × ₹{(pricePerSeat/100).toFixed(0)}</span>
-              <span>₹{(pricePerSeat * guestCount / 100).toFixed(0)}</span>
+            <div className="flex justify-between text-gray-600 font-medium">
+              <span>{guestCount} colleague seat{guestCount>1?"s":""} × ₹{(pricePerSeat/100).toFixed(0)}</span>
+              <span className="font-bold text-[#08254B]">₹{(pricePerSeat * guestCount / 100).toFixed(0)}</span>
             </div>
           )}
-          {/* Discounts — split lines when no cap, single capped line when cap hits */}
+
           {!capApplied ? (
             <>
               {primaryDiscountMinor > 0 && (
-                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <span className="flex items-center gap-1"><Gift className="h-3 w-3 shrink-0" /> Your deal — {activeOffer?.title} ({discountText(activeOffer!)})</span>
+                <div className="flex justify-between text-[#E68A00] font-extrabold">
+                  <span className="flex items-center gap-1.5"><Gift className="h-4 w-4 shrink-0 text-[#F6B21A]" /> Your deal — {activeOffer?.title} ({discountText(activeOffer!)})</span>
                   <span>− ₹{(primaryDiscountMinor/100).toFixed(0)}</span>
                 </div>
               )}
               {colleagueDiscountMinor > 0 && (
-                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <span className="flex items-center gap-1"><Users className="h-3 w-3 shrink-0" /> {guestCount} colleague{guestCount>1?"s":""} × {colleagueRate}% off</span>
+                <div className="flex justify-between text-[#E68A00] font-extrabold">
+                  <span className="flex items-center gap-1.5"><Users className="h-4 w-4 shrink-0 text-[#F6B21A]" /> {guestCount} colleague{guestCount>1?"s":""} × {colleagueRate}% off</span>
                   <span>− ₹{(colleagueDiscountMinor/100).toFixed(0)}</span>
                 </div>
               )}
             </>
           ) : (
-            <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+            <div className="flex justify-between text-[#E68A00] font-extrabold">
               <span className="flex items-center gap-1.5">
-                <Gift className="h-3 w-3 shrink-0" />
+                <Gift className="h-4 w-4 shrink-0 text-[#F6B21A]" />
                 {activeOffer?.title}
-                <span className="text-[9px] font-black bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded-full">
+                <span className="text-[9px] font-black bg-[#FFF8EE] text-[#E68A00] border border-[#EAD8B6] px-2 py-0.5 rounded-full">
                   Max ₹{((maxCapMinor ?? 0)/100).toFixed(0)} cap
                 </span>
               </span>
               <span>− ₹{(totalDiscountMinor/100).toFixed(0)}</span>
             </div>
           )}
-          <div className="border-t border-border pt-2 flex justify-between font-black text-base">
+
+          <div className="border-t border-[#EAD8B6] pt-3 flex justify-between items-center font-black text-lg text-[#08254B]">
             <span>Estimated Total</span>
-            <span className="text-primary">₹{(estimatedTotal/100).toFixed(0)}</span>
+            <span className="text-2xl text-[#E68A00]">₹{(estimatedTotal/100).toFixed(0)}</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">* Your loyalty deal applies to your seat only. Final amount confirmed at payment.</p>
+          <p className="text-[11px] text-gray-500 font-medium">* Your loyalty deal applies to your seat only. Final amount confirmed at payment.</p>
         </div>
       </div>
 
-      <div className="flex gap-3">
-        <Button onClick={onBack} variant="outline" className="flex-1">← Back</Button>
+      <div className="flex gap-4">
+        <Button onClick={onBack} variant="outline" className="flex-1 rounded-2xl py-6 font-extrabold border-[#EAD8B6]">
+          ← Back
+        </Button>
         <Button
           onClick={onSubmit}
-          variant="action"
           disabled={submitting}
-          className="flex-[2] font-black gap-2"
-          size="lg"
+          className="flex-[2] font-black text-base gap-2 rounded-2xl py-6 shadow-lg"
+          style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
         >
           {submitting ? "Creating booking…" : `Confirm & Pay ₹${(estimatedTotal/100).toFixed(0)}`}
-          {!submitting && <ArrowRight className="h-4 w-4" />}
+          {!submitting && <ArrowRight className="h-5 w-5" />}
         </Button>
       </div>
     </div>
@@ -471,7 +655,7 @@ function StepPassengers({
 }
 
 // ── Celebration overlay ───────────────────────────────────────────────────────
-const CONFETTI_COLORS = ["bg-primary", "bg-action", "bg-amber-400", "bg-emerald-400", "bg-blue-400", "bg-rose-400"];
+const CONFETTI_COLORS = ["bg-[#F6B21A]", "bg-[#08254B]", "bg-[#E68A00]", "bg-emerald-400", "bg-purple-400"];
 
 function CelebrationOverlay({
   savingsMinor,
@@ -486,7 +670,6 @@ function CelebrationOverlay({
   const [timeLeft, setTimeLeft] = useState(5);
   const target = Math.round(savingsMinor / 100);
 
-  // Count-up with ease-out cubic
   useEffect(() => {
     if (target === 0) return;
     let start: number | null = null;
@@ -501,7 +684,6 @@ function CelebrationOverlay({
     requestAnimationFrame(step);
   }, [target]);
 
-  // Countdown + auto-redirect
   useEffect(() => {
     if (timeLeft === 0) { onView(); return; }
     const t = setTimeout(() => setTimeLeft((p) => p - 1), 1000);
@@ -530,22 +712,16 @@ function CelebrationOverlay({
           70%  { transform: scale(1.04) translateY(0); opacity: 1; }
           100% { transform: scale(1) translateY(0); opacity: 1; }
         }
-        @keyframes saving-pulse {
-          0%, 100% { opacity: 1; }
-          50%       { opacity: 0.75; }
-        }
       `}</style>
 
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
-        <div className="absolute inset-0 bg-black/65 backdrop-blur-sm" />
+        <div className="absolute inset-0 bg-[#08254B]/80 backdrop-blur-md" />
 
-        {/* Confetti */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
           {particles.map((p) => (
             <div
               key={p.id}
-              className={cn("absolute rounded-full", p.color, p.small ? "w-1.5 h-1.5" : "w-2 h-2")}
+              className={cn("absolute rounded-full", p.color, p.small ? "w-2 h-2" : "w-3 h-3")}
               style={{
                 left: p.left,
                 top: "-12px",
@@ -555,47 +731,44 @@ function CelebrationOverlay({
           ))}
         </div>
 
-        {/* Card */}
         <div
-          className="relative z-10 w-full max-w-sm rounded-3xl bg-white dark:bg-card border border-border shadow-2xl overflow-hidden"
+          className="relative z-10 w-full max-w-sm rounded-3xl bg-white border-2 border-[#F6B21A] shadow-2xl overflow-hidden text-center"
           style={{ animation: "celebration-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both" }}
         >
-          <div className="h-1.5 bg-gradient-to-r from-primary via-action to-emerald-400" />
+          <div className="h-2 bg-gradient-to-r from-[#08254B] via-[#F6B21A] to-[#E68A00]" />
 
-          <div className="px-8 pt-8 pb-7 text-center space-y-5">
-            {/* Icon */}
-            <div
-              className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-action flex items-center justify-center shadow-lg"
-              style={{ animation: "saving-pulse 2s ease-in-out infinite" }}
-            >
-              <Gift className="h-9 w-9 text-white" />
+          <div className="px-8 pt-8 pb-7 space-y-5">
+            <div className="mx-auto w-20 h-20 rounded-full bg-[#08254B] border-2 border-[#F6B21A] flex items-center justify-center shadow-lg">
+              <Gift className="h-10 w-10 text-[#F6B21A]" />
             </div>
 
-            {/* Savings */}
             <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Congratulations!</p>
-              <p className="text-lg font-bold mt-3 text-foreground">You saved</p>
-              <p className="text-6xl font-black text-primary leading-none mt-1 tabular-nums">
+              <p className="text-xs font-black text-[#E68A00] uppercase tracking-widest">Congratulations!</p>
+              <p className="text-lg font-extrabold text-[#08254B] mt-2">You saved</p>
+              <p className="text-6xl font-black text-[#F6B21A] leading-none mt-1 tabular-nums">
                 ₹{displayCount}
               </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                with your <span className="font-semibold text-foreground">{offerTitle}</span>
+              <p className="text-sm font-medium text-gray-500 mt-2">
+                with your <span className="font-extrabold text-[#08254B]">{offerTitle}</span>
               </p>
             </div>
 
-            {/* Countdown bar */}
-            <div className="space-y-1.5">
-              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+            <div className="space-y-2">
+              <div className="h-2 rounded-full bg-[#FFF8EE] border border-[#EAD8B6] overflow-hidden">
                 <div
-                  className="h-full bg-primary rounded-full"
+                  className="h-full bg-[#F6B21A] rounded-full"
                   style={{ width: `${(timeLeft / 5) * 100}%`, transition: "width 1s linear" }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">Taking you to your booking in {timeLeft}s</p>
+              <p className="text-xs text-gray-500 font-medium">Taking you to your booking in {timeLeft}s</p>
             </div>
 
-            <Button onClick={onView} variant="action" size="lg" className="w-full font-black gap-2">
-              View My Booking <ChevronRight className="h-4 w-4" />
+            <Button
+              onClick={onView}
+              className="w-full font-black text-base gap-2 rounded-2xl py-6 shadow-lg"
+              style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
+            >
+              View My Booking <ChevronRight className="h-5 w-5" />
             </Button>
           </div>
         </div>
@@ -604,10 +777,11 @@ function CelebrationOverlay({
   );
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
+// ── Main Page ─────────────────────────────────────────────────────────────────
 export default function BookTripPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [step, setStep] = useState(0);
   const [trip, setTrip] = useState<TripInfo | null>(null);
@@ -618,6 +792,16 @@ export default function BookTripPage() {
   const [passengers, setPassengers] = useState<Passenger[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [celebration, setCelebration] = useState<{ savingsMinor: number; offerTitle: string; bookingId: string } | null>(null);
+
+  useEffect(() => {
+    const seatsParam = searchParams.get("seats");
+    if (seatsParam) {
+      const initial = seatsParam.split(",").map((s) => s.trim()).filter(Boolean);
+      if (initial.length > 0) {
+        setSelectedSeats(initial);
+      }
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     Promise.all([
@@ -638,7 +822,6 @@ export default function BookTripPage() {
     });
   }, [tripId]);
 
-  // Poll seat availability every 15s while on the seat map step
   useEffect(() => {
     if (step !== 1) return;
     const interval = setInterval(() => {
@@ -659,8 +842,6 @@ export default function BookTripPage() {
     );
   }
 
-  // Keep passengers in sync with selectedSeats, preserving already-entered
-  // details for seats that remain selected (matched by seat label).
   useEffect(() => {
     setPassengers((prev) =>
       selectedSeats.map(
@@ -700,7 +881,6 @@ export default function BookTripPage() {
     const json = await res.json();
     setSubmitting(false);
     if (res.ok) {
-      // Calculate actual (capped) savings for the celebration screen
       const pricePerSeat = trip.basePriceMinor;
       const guestCount = Math.max(0, selectedSeats.length - 1);
       let primaryDiscountMinor = 0;
@@ -742,75 +922,83 @@ export default function BookTripPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6 space-y-4">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-2 w-full" />
-        <Skeleton className="h-56 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+      <div className="min-h-screen bg-[#FFF8EE] py-10">
+        <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 space-y-4">
+          <Skeleton className="h-8 w-48 rounded-xl" />
+          <Skeleton className="h-3 w-full rounded-full" />
+          <Skeleton className="h-64 w-full rounded-3xl" />
+          <Skeleton className="h-64 w-full rounded-3xl" />
+        </div>
       </div>
     );
   }
-  if (!trip) return <div className="p-6 text-muted-foreground">Trip not found.</div>;
+  if (!trip) return <div className="p-10 text-[#08254B] font-bold">Trip not found.</div>;
 
   const stepLabels = ["Your Deal", "Choose Seats", "Passenger Details"];
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6">
-      {/* Back to search */}
-      <button
-        onClick={() => {
-          if (typeof window !== "undefined" && window.history.length > 1) {
-            router.back();
-          } else {
-            router.push("/search");
-          }
-        }}
-        className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-5"
-      >
-        <ArrowLeft className="h-4 w-4 shrink-0" />
-        Back to search
-      </button>
+    <div className="min-h-screen relative overflow-hidden" style={{ backgroundColor: "#FFF8EE" }}>
+      {/* Background ambient texture */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+        style={{ backgroundImage: "radial-gradient(#08254b 1px, transparent 1px)", backgroundSize: "32px 32px" }} />
 
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-xl font-black">{stepLabels[step]}</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {trip.route.origin} → {trip.route.destination} · {new Date(trip.departureAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-        </p>
+      <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-8 relative z-10">
+        {/* Back to search */}
+        <button
+          onClick={() => {
+            if (typeof window !== "undefined" && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push("/search");
+            }
+          }}
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#08254B] border border-[#EAD8B6] shadow-sm hover:bg-[#FFF8EE] transition-colors mb-6"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0 text-[#08254B]" />
+          Back to search
+        </button>
+
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#08254B] tracking-tight">{stepLabels[step]}</h1>
+          <p className="text-sm font-semibold text-gray-500 mt-1">
+            <span className="text-[#08254B] font-black uppercase tracking-wide">{trip.route.origin} → {trip.route.destination}</span> · {new Date(trip.departureAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          </p>
+        </div>
+
+        <StepBar step={step} />
+
+        {step === 0 && (
+          <StepDeal
+            trip={trip}
+            offers={offers}
+            progress={progress}
+            onNext={() => setStep(1)}
+          />
+        )}
+        {step === 1 && (
+          <StepSeats
+            trip={trip}
+            selectedSeats={selectedSeats}
+            onToggle={toggleSeat}
+            onNext={() => setStep(2)}
+            onBack={() => setStep(0)}
+          />
+        )}
+        {step === 2 && (
+          <StepPassengers
+            trip={trip}
+            selectedSeats={selectedSeats}
+            passengers={passengers}
+            offers={offers}
+            progress={progress}
+            onChange={updatePassenger}
+            onSubmit={handleSubmit}
+            onBack={() => setStep(1)}
+            submitting={submitting}
+          />
+        )}
       </div>
-
-      <StepBar step={step} />
-
-      {step === 0 && (
-        <StepDeal
-          trip={trip}
-          offers={offers}
-          progress={progress}
-          onNext={() => setStep(1)}
-        />
-      )}
-      {step === 1 && (
-        <StepSeats
-          trip={trip}
-          selectedSeats={selectedSeats}
-          onToggle={toggleSeat}
-          onNext={() => setStep(2)}
-          onBack={() => setStep(0)}
-        />
-      )}
-      {step === 2 && (
-        <StepPassengers
-          trip={trip}
-          selectedSeats={selectedSeats}
-          passengers={passengers}
-          offers={offers}
-          progress={progress}
-          onChange={updatePassenger}
-          onSubmit={handleSubmit}
-          onBack={() => setStep(1)}
-          submitting={submitting}
-        />
-      )}
     </div>
   );
 }
