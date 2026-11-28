@@ -9,6 +9,7 @@ import { LuxuryRoutesGrid } from "@/components/home/luxury-routes-grid";
 import { RouteDetailModal } from "@/components/home/route-detail-modal";
 import { JourneyLadderSection } from "@/components/home/journey-ladder-section";
 import { NewFleetsSection } from "@/components/home/new-fleets-section";
+import { SmartGamersStatsSection } from "@/components/home/smart-gamers-stats-section";
 import { StoriesSection } from "@/components/home/stories-section";
 import { FaqSection } from "@/components/home/faq-section";
 import { LuxuryFooter } from "@/components/home/luxury-footer";
@@ -52,6 +53,9 @@ export function LandingPage() {
 
       {/* 7. New Fleets ! Give a Try */}
       <NewFleetsSection />
+
+      {/* 7b. UrRoute Smart Gamers Stats Banner */}
+      <SmartGamersStatsSection />
 
       {/* 8. Stories / Editorial Testimonial Carousel */}
       <StoriesSection />

@@ -39,11 +39,15 @@ export function FloatingSearchCapsule({
   const [to, setTo] = useState(initialTo);
   const [activePopover, setActivePopover] = useState<"from" | "to" | "calendar" | null>(null);
 
-  // Today is 22 Nov 2026
-  const now = new Date(2026, 10, 22);
-  const [selectedDateObj, setSelectedDateObj] = useState<Date>(now);
-  const [calMonth, setCalMonth] = useState(10); // November
-  const [calYear, setCalYear] = useState(2026);
+  const getToday = () => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+
+  const [today] = useState<Date>(getToday);
+  const [selectedDateObj, setSelectedDateObj] = useState<Date>(getToday);
+  const [calMonth, setCalMonth] = useState(() => getToday().getMonth());
+  const [calYear, setCalYear] = useState(() => getToday().getFullYear());
   const [swapAnim, setSwapAnim] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,6 +82,8 @@ export function FloatingSearchCapsule({
   ];
   const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+
   const formatDateDisplay = (date: Date) => {
     const day = date.getDate();
     const mon = monthNames[date.getMonth()];
@@ -85,9 +91,13 @@ export function FloatingSearchCapsule({
     const dayName = dayNames[date.getDay()];
 
     const isToday =
-      date.getDate() === 22 && date.getMonth() === 10 && date.getFullYear() === 2026;
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear();
     const isTomorrow =
-      date.getDate() === 23 && date.getMonth() === 10 && date.getFullYear() === 2026;
+      date.getDate() === tomorrow.getDate() &&
+      date.getMonth() === tomorrow.getMonth() &&
+      date.getFullYear() === tomorrow.getFullYear();
 
     let tag = `(${dayName})`;
     if (isToday) tag = "(Today)";
@@ -103,19 +113,19 @@ export function FloatingSearchCapsule({
 
   const setDateToday = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const d = new Date(2026, 10, 22);
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     setSelectedDateObj(d);
-    setCalMonth(10);
-    setCalYear(2026);
+    setCalMonth(d.getMonth());
+    setCalYear(d.getFullYear());
     setActivePopover(null);
   };
 
   const setDateTomorrow = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const d = new Date(2026, 10, 23);
+    const d = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
     setSelectedDateObj(d);
-    setCalMonth(10);
-    setCalYear(2026);
+    setCalMonth(d.getMonth());
+    setCalYear(d.getFullYear());
     setActivePopover(null);
   };
 
@@ -161,12 +171,12 @@ export function FloatingSearchCapsule({
   return (
     <div ref={containerRef} className="relative z-30 w-full max-w-5xl mx-auto px-4">
       {/* ── ULTRA-COMPACT SINGLE-ROW CAPSULE ── */}
-      <div className="relative rounded-full bg-white/95 backdrop-blur-2xl border border-white shadow-[0_20px_50px_-10px_rgba(29,26,28,0.18)] p-2 md:p-2.5 transition-all flex flex-col md:flex-row items-stretch md:items-center gap-1.5 md:gap-0">
+      <div className="relative rounded-3xl md:rounded-full bg-white/95 backdrop-blur-2xl border border-white shadow-[0_20px_50px_-10px_rgba(29,26,28,0.18)] p-2.5 md:p-2.5 transition-all flex flex-col md:flex-row items-stretch md:items-center gap-1.5 md:gap-0">
         
         {/* 1. FROM FIELD */}
         <div
           onClick={() => setActivePopover(activePopover === "from" ? null : "from")}
-          className={`group flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-full cursor-pointer transition-all ${
+          className={`group flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-2xl md:rounded-full cursor-pointer transition-all ${
             activePopover === "from"
               ? "bg-[#FFF8EE] ring-2 ring-[#F39419]/60 shadow-xs"
               : "hover:bg-[#FFF8EE]/60"
@@ -209,7 +219,7 @@ export function FloatingSearchCapsule({
         {/* 2. TO FIELD */}
         <div
           onClick={() => setActivePopover(activePopover === "to" ? null : "to")}
-          className={`group flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-full cursor-pointer transition-all ${
+          className={`group flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-2xl md:rounded-full cursor-pointer transition-all ${
             activePopover === "to"
               ? "bg-[#FFF8EE] ring-2 ring-[#F39419]/60 shadow-xs"
               : "hover:bg-[#FFF8EE]/60"
@@ -241,26 +251,28 @@ export function FloatingSearchCapsule({
         {/* 3. DATE OF JOURNEY (with Today / Tomorrow Pills) */}
         <div
           onClick={() => setActivePopover(activePopover === "calendar" ? null : "calendar")}
-          className={`group flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-full cursor-pointer transition-all ${
+          className={`group flex-1 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl md:rounded-full cursor-pointer transition-all ${
             activePopover === "calendar"
               ? "bg-[#FFF8EE] ring-2 ring-[#F39419]/60 shadow-xs"
               : "hover:bg-[#FFF8EE]/60"
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF8EE] text-[#F39419] transition-transform group-hover:scale-105">
-            <CalendarIcon className="h-4 w-4" />
-          </div>
-          <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#5C5156]">
-              Date of Journey
-            </span>
-            <div className="flex items-baseline gap-1 truncate">
-              <span className="text-xs sm:text-sm font-extrabold text-[#1D1A1C]">
-                {dateInfo.text}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF8EE] text-[#F39419] transition-transform group-hover:scale-105">
+              <CalendarIcon className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-[#5C5156]">
+                Date of Journey
               </span>
-              <span className="text-[10px] font-semibold text-[#8A7F83]">
-                {dateInfo.tag}
-              </span>
+              <div className="flex items-baseline gap-1 whitespace-nowrap">
+                <span className="text-xs sm:text-sm font-extrabold text-[#1D1A1C]">
+                  {dateInfo.text}
+                </span>
+                <span className="text-[10px] font-semibold text-[#8A7F83]">
+                  {dateInfo.tag}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -311,7 +323,7 @@ export function FloatingSearchCapsule({
 
       {/* 1. FROM POPOVER */}
       {activePopover === "from" && (
-        <div className="absolute left-6 top-16 w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
+        <div className="absolute left-4 right-4 md:right-auto md:left-6 top-full mt-2.5 md:top-16 md:mt-0 md:w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
           <p className="text-xs font-bold uppercase tracking-wider text-[#5C5156] mb-3">
             Popular Boarding Hubs
           </p>
@@ -356,7 +368,7 @@ export function FloatingSearchCapsule({
 
       {/* 2. TO POPOVER */}
       {activePopover === "to" && (
-        <div className="absolute left-6 md:left-64 top-16 w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
+        <div className="absolute left-4 right-4 md:right-auto md:left-64 top-full mt-2.5 md:top-16 md:mt-0 md:w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
           <p className="text-xs font-bold uppercase tracking-wider text-[#5C5156] mb-3">
             Popular Dropping Hubs
           </p>
@@ -401,7 +413,7 @@ export function FloatingSearchCapsule({
 
       {/* 3. CALENDAR POPOVER */}
       {activePopover === "calendar" && (
-        <div className="absolute left-1/2 -translate-x-1/2 md:translate-x-0 md:left-96 top-16 w-84 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
+        <div className="absolute left-4 right-4 md:left-auto md:right-24 top-full mt-2.5 md:top-16 md:mt-0 md:w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
           {/* Header */}
           <div className="flex items-center justify-between mb-4">
             <button
@@ -434,14 +446,13 @@ export function FloatingSearchCapsule({
             {[...Array(daysInMonth)].map((_, i) => {
               const d = i + 1;
               const dateObj = new Date(calYear, calMonth, d);
-              const isPast =
-                calYear === 2026 && calMonth === 10 && d < 22;
+              const isPast = dateObj < today;
               const isSelected =
                 selectedDateObj.getDate() === d &&
                 selectedDateObj.getMonth() === calMonth &&
                 selectedDateObj.getFullYear() === calYear;
               const isToday =
-                d === 22 && calMonth === 10 && calYear === 2026;
+                d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
 
               return (
                 <button
@@ -478,14 +489,14 @@ export function FloatingSearchCapsule({
               onClick={setDateToday}
               className="font-bold text-[#E68A00] hover:underline"
             >
-              Today (22 Nov)
+              Today ({today.getDate()} {monthNames[today.getMonth()]})
             </button>
             <button
               type="button"
               onClick={setDateTomorrow}
               className="font-bold text-[#1D1A1C] hover:underline"
             >
-              Tomorrow (23 Nov)
+              Tomorrow ({tomorrow.getDate()} {monthNames[tomorrow.getMonth()]})
             </button>
           </div>
         </div>

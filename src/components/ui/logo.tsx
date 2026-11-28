@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,40 +54,34 @@ export function LogoMark({
 }
 
 /**
- * Full logo — icon mark + wordmark.
- * variant="color"  → "ur" navy, "Route" green (light backgrounds)
- * variant="white"  → both parts white (dark backgrounds, e.g. footer)
+ * Full brand logo — renders the official UrRoute wordmark image.
  */
 export function Logo({
   size = "default",
-  variant = "color",
+  variant: _variant = "color",
   className,
 }: {
   size?: "sm" | "default" | "lg";
   variant?: "color" | "white";
   className?: string;
 }) {
-  const iconSize = size === "sm" ? 28 : size === "lg" ? 44 : 34;
-  const textClass =
+  const heightClass =
     size === "sm"
-      ? "text-[15px]"
+      ? "h-6"
       : size === "lg"
-        ? "text-[22px]"
-        : "text-[17px]";
+        ? "h-9"
+        : "h-7 sm:h-8";
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark size={iconSize} />
-      <span className={cn("font-black tracking-tight leading-none", textClass)}>
-        {variant === "white" ? (
-          <span className="text-white">urRoute</span>
-        ) : (
-          <>
-            <span className="text-primary">ur</span>
-            <span className="text-action">Route</span>
-          </>
-        )}
-      </span>
+    <span className={cn("inline-flex items-center shrink-0", heightClass, className)}>
+      <Image
+        src="/urroute-logo.png"
+        alt="UrRoute"
+        width={711}
+        height={144}
+        priority
+        className="h-full w-auto object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]"
+      />
     </span>
   );
 }

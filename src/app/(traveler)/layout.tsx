@@ -14,7 +14,13 @@ export default async function TravelerLayout({ children }: { children: React.Rea
   if (!user) redirect("/login");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div
+      className="min-h-screen font-sans-luxury text-[#1D1A1C] selection:bg-[#F39419]/25"
+      style={{
+        background:
+          "linear-gradient(180deg, #F7D9C6 0%, #FBE7DA 45%, #FDF0E7 100%)",
+      }}
+    >
       <TravelerNav user={{ fullName: user.fullName, email: user.email }} />
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
       <PushNotificationSetup />

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Facebook, Instagram, Youtube, Twitter, Bus } from "lucide-react";
+import { Facebook, Instagram, Youtube, Twitter } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 const COMPANY = [
   { href: "/about", label: "About Us" },
@@ -93,18 +94,11 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-10 md:grid-cols-5 lg:gap-16">
           {/* Brand column */}
           <div className="col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6B21A]">
-                <Bus className="h-5 w-5 text-[#08254B]" strokeWidth={2.5} />
-              </div>
-              <div className="flex flex-col leading-tight">
-                <span className="text-xl font-black text-white">
-                  Ur<span className="text-[#F6B21A]">Route</span>
-                </span>
-                <span className="text-[9px] font-medium text-white/40 tracking-wide">
-                  Every Journey Earns You More
-                </span>
-              </div>
+            <Link href="/" className="inline-flex flex-col items-start gap-1.5 mb-4">
+              <Logo size="lg" />
+              <span className="text-[10px] font-medium text-white/50 tracking-wide">
+                Every Journey Earns You More
+              </span>
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-white/50">
               India&apos;s smartest bus booking platform with loyalty rewards. 

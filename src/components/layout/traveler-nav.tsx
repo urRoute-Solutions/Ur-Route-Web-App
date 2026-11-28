@@ -7,6 +7,7 @@ import { Bus, LayoutDashboard, Gift, Search, Menu, Ticket, Mail, Users, Headphon
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { NavUser } from "./nav-user";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Logo as BrandLogo } from "@/components/ui/logo";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -24,10 +25,7 @@ interface TravelerNavProps {
 function Logo() {
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
-      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-        <Bus className="h-4 w-4 text-white" />
-      </div>
-      <span className="font-extrabold text-primary text-[17px] tracking-tight">urRoute</span>
+      <BrandLogo size="sm" />
     </Link>
   );
 }
@@ -45,10 +43,10 @@ function TopNavLinks() {
             key={href}
             href={href}
             className={cn(
-              "text-sm font-medium px-4 py-1.5 rounded-full transition-all",
+              "text-xs font-bold px-4 py-2 rounded-full transition-all",
               active
-                ? "bg-primary/10 text-primary font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-[#1D1A1C] text-white shadow-xs"
+                : "text-[#5C5156] hover:text-[#1D1A1C] hover:bg-white/60"
             )}
           >
             {label}
@@ -72,10 +70,10 @@ function MobileNavLinks() {
             key={href}
             href={href}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-all",
               active
-                ? "bg-primary/10 text-primary font-semibold"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "bg-[#1D1A1C] text-white shadow-xs"
+                : "text-[#5C5156] hover:bg-white/70 hover:text-[#1D1A1C]"
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
@@ -86,10 +84,10 @@ function MobileNavLinks() {
       <Link
         href="/contact"
         className={cn(
-          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-all",
           pathname.startsWith("/contact")
-            ? "bg-primary/10 text-primary font-semibold"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            ? "bg-[#1D1A1C] text-white shadow-xs"
+            : "text-[#5C5156] hover:bg-white/70 hover:text-[#1D1A1C]"
         )}
       >
         <Mail className="h-4 w-4 shrink-0" />
@@ -101,7 +99,7 @@ function MobileNavLinks() {
 
 export function TravelerNav({ user }: TravelerNavProps) {
   return (
-    <header className="sticky top-0 z-50 bg-white dark:bg-card border-b border-border shadow-sm h-16 flex items-center">
+    <header className="sticky top-0 z-50 bg-[#F7D9C6]/90 backdrop-blur-xl border-b border-[#1D1A1C]/10 shadow-2xs h-16 flex items-center text-[#1D1A1C]">
       <div className="container flex items-center justify-between gap-4">
         <Logo />
 
@@ -116,16 +114,19 @@ export function TravelerNav({ user }: TravelerNavProps) {
           {/* Mobile hamburger */}
           <Sheet>
             <SheetTrigger asChild>
-              <button className="md:hidden h-9 w-9 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
-                <Menu className="h-5 w-5" />
+              <button
+                aria-label="Open navigation menu"
+                className="md:hidden h-9 w-9 rounded-full border border-[#1D1A1C]/15 flex items-center justify-center text-[#1D1A1C] hover:bg-white/70 transition-colors"
+              >
+                <Menu className="h-4.5 w-4.5" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0 bg-white dark:bg-card">
-              <div className="flex h-16 items-center px-4 border-b border-border">
+            <SheetContent side="left" className="w-64 p-0 bg-[#FDF0E7] border-r border-[#1D1A1C]/10">
+              <div className="flex h-16 items-center px-4 border-b border-[#1D1A1C]/10">
                 <Logo />
               </div>
               <div className="px-3 py-5">
-                <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-widest text-[#8A7F83]">
                   Navigation
                 </p>
                 <MobileNavLinks />

@@ -10,6 +10,7 @@ import {
 import { NavUser } from "@/components/layout/nav-user";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Logo as BrandLogo } from "@/components/ui/logo";
 
 interface AdminNavProps {
   user: { fullName: string; email: string };
@@ -26,14 +27,9 @@ const NAV = [
 
 function Logo() {
   return (
-    <Link href="/admin" className="flex items-center gap-2.5">
-      <div className="w-8 h-8 rounded-lg bg-sidebar-active flex items-center justify-center shrink-0">
-        <Bus className="h-4 w-4 text-white" />
-      </div>
-      <div>
-        <p className="font-extrabold text-white text-[15px] tracking-tight leading-none">urRoute</p>
-        <p className="text-[11px] text-sidebar-foreground/60 mt-0.5">Admin</p>
-      </div>
+    <Link href="/admin" className="flex flex-col items-start gap-1">
+      <BrandLogo size="sm" />
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">Admin</p>
     </Link>
   );
 }

@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Logo as BrandLogo } from "@/components/ui/logo";
 
 const NAV_ITEMS = [
   { href: "/agent/dashboard", label: "Dashboard",  icon: LayoutDashboard },
@@ -115,13 +116,8 @@ function AgentNavContent({
     <>
       {/* Logo */}
       <div className="flex h-16 items-center gap-2.5 px-4 border-b border-slate-800 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-          <Headphones className="h-4 w-4 text-white" />
-        </div>
-        <div>
-          <p className="font-extrabold text-white text-[14px] tracking-tight leading-none">urRoute</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">Support Agent</p>
-        </div>
+        <BrandLogo size="sm" />
+        <span className="text-[10px] font-semibold text-slate-400">Agent</span>
       </div>
 
       {/* Online toggle */}
@@ -199,14 +195,9 @@ export function AgentNav({ name, email }: AgentNavProps) {
 
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-50 flex h-14 items-center justify-between bg-slate-900 border-b border-slate-800 px-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-            <Headphones className="h-3.5 w-3.5 text-white" />
-          </div>
-          <div>
-            <p className="font-extrabold text-white text-[13px] tracking-tight leading-none">urRoute</p>
-            <p className="text-[9px] text-slate-400">Support Agent</p>
-          </div>
+        <div className="flex items-center gap-2">
+          <BrandLogo size="sm" />
+          <span className="text-[10px] font-semibold text-slate-400">Agent</span>
         </div>
 
         <div className="flex items-center gap-1">

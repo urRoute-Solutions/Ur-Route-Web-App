@@ -24,7 +24,7 @@ export function HeroHaloCarousel({ onSelectRoute }: HeroHaloCarouselProps) {
   const slide = HERO_SLIDES[activeSlide]!;
 
   return (
-    <section className="relative w-full min-h-[92vh] flex flex-col justify-between overflow-hidden pt-28 sm:pt-32">
+    <section className="relative w-full min-h-[80vh] sm:min-h-[88vh] lg:min-h-[92vh] flex flex-col justify-between overflow-hidden pt-24 sm:pt-32">
       {/* ── 1. PRELOADED PARALLEL SLIDE STACK (INSTANT 0MS TRANSITIONS) ── */}
       <div className="absolute inset-0 z-0">
         {HERO_SLIDES.map((s, idx) => {
@@ -113,19 +113,21 @@ export function HeroHaloCarousel({ onSelectRoute }: HeroHaloCarouselProps) {
                 </p>
 
                 {/* Glassmorphic Corridor Strip */}
-                <div className="mt-6 sm:mt-8 inline-flex items-center gap-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 px-5 py-3 shadow-lg">
-                  <div className="flex flex-col">
+                <div className="mt-6 sm:mt-8 inline-flex flex-wrap items-center gap-3.5 sm:gap-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 px-4 sm:px-5 py-3 shadow-lg max-w-full">
+                  <div className="flex flex-col min-w-0">
                     <span className="text-[9px] font-bold uppercase tracking-widest text-white/70">
                       Signature Corridor
                     </span>
-                    <span className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 mt-0.5">
-                      <Bus className="h-3.5 w-3.5 text-[#F39419]" />
-                      {slide.origin} <ArrowRight className="h-3.5 w-3.5 text-[#F39419]" /> {slide.destination}
+                    <span className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
+                      <Bus className="h-3.5 w-3.5 text-[#F39419] shrink-0" />
+                      <span>{slide.origin}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#F39419] shrink-0" />
+                      <span>{slide.destination}</span>
                     </span>
                   </div>
-                  
-                  <div className="h-8 w-px bg-white/20" />
-                  
+
+                  <div className="hidden xs:block sm:block h-8 w-px bg-white/20" />
+
                   <div className="flex flex-col">
                     <span className="text-[9px] font-bold uppercase tracking-widest text-white/70">
                       Starts From
@@ -137,6 +139,31 @@ export function HeroHaloCarousel({ onSelectRoute }: HeroHaloCarouselProps) {
                 </div>
               </motion.div>
             </AnimatePresence>
+
+            {/* Mobile & Tablet Slide Switcher */}
+            <div className="mt-6 flex lg:hidden items-center gap-2 flex-wrap">
+              {HERO_SLIDES.map((s, idx) => {
+                const isActive = idx === activeSlide;
+                return (
+                  <button
+                    key={s.landmark}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    aria-label={`View ${s.origin} to ${s.destination} corridor`}
+                    className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all backdrop-blur-md border ${
+                      isActive
+                        ? "bg-[#F39419] text-[#1D1A1C] border-[#F39419] shadow-md"
+                        : "bg-white/10 text-white/85 border-white/20 hover:bg-white/20"
+                    }`}
+                  >
+                    <span className="relative h-4 w-4 rounded-full overflow-hidden shrink-0 ring-1 ring-white/40">
+                      <Image src={s.thumb} alt={s.landmark} fill sizes="16px" className="object-cover" />
+                    </span>
+                    <span>{s.destination}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Right: Circular Halo Rail Preview (Direct from Reference) */}
@@ -170,6 +197,7 @@ export function HeroHaloCarousel({ onSelectRoute }: HeroHaloCarouselProps) {
                     <button
                       type="button"
                       onClick={() => setActiveSlide(idx)}
+                      aria-label={`Select ${s.landmark} (${s.origin} to ${s.destination})`}
                       className={`rail-thumb relative rounded-full overflow-hidden transition-all duration-300 ${
                         isActive
                           ? "w-20 h-20 ring-4 ring-[#F39419] shadow-2xl scale-105"

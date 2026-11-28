@@ -771,11 +771,18 @@ export function JourneyLadderSection() {
     );
   }
 
+  const tierMicroTags: Record<"L1" | "L2" | "L3" | "L4", { label: string; cls: string }> = {
+    L1: { label: "Active Tier", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    L2: { label: "Next Milestone", cls: "bg-stone-100 text-stone-600 border-stone-200" },
+    L3: { label: "Cycle Destination", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+    L4: { label: "Max Rebate & Loop", cls: "bg-purple-50 text-purple-700 border-purple-200" },
+  };
+
   return (
-    <section id="loyalty" className="relative z-10 w-full py-16 px-4 sm:px-8 max-w-6xl mx-auto">
+    <section id="loyalty" className="relative z-10 w-full py-16 sm:py-20 px-4 sm:px-8 max-w-6xl mx-auto">
       {/* ── AMBIENT BACKGROUND GLOW ── */}
       <div
-        className="absolute left-1/2 top-10 -translate-x-1/2 w-[700px] h-[380px] rounded-full pointer-events-none opacity-40 blur-3xl -z-10"
+        className="absolute left-1/2 top-10 -translate-x-1/2 w-[700px] h-[380px] rounded-full pointer-events-none opacity-35 blur-3xl -z-10"
         style={{
           background: "radial-gradient(ellipse at center, rgba(246, 178, 26, 0.35) 0%, rgba(243, 148, 25, 0.15) 50%, transparent 80%)",
         }}
@@ -801,186 +808,248 @@ export function JourneyLadderSection() {
         </p>
       </div>
 
-      {/* ── THE BIG NEAT CONTAINER BOX (ONLY 3 ELEMENTS AS SPECIFIED) ── */}
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 border border-white shadow-2xl relative overflow-hidden">
-        
-        {/* Ambient Top Flare */}
-        <div
-          className="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full pointer-events-none opacity-20 blur-2xl"
-          style={{ background: "radial-gradient(circle, #F6B21A 0%, transparent 70%)" }}
-        />
-
-        {/* ── 1. RIDES PROGRESSION & PERMANENT CYCLE (WITH RAGEBAIT CALLOUTS ON EACH LEVEL) ── */}
-        <div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1D1A1C] text-[#F6B21A] text-xs">
-                <TrendingUp className="h-3.5 w-3.5" />
-              </span>
-              <h3 className="text-base sm:text-lg font-bold text-[#1D1A1C]">
-                Rides Progression & Permanent Cycle
-              </h3>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-[#E68A00] self-start sm:self-auto">
-              <RotateCw className="h-3 w-3" />
-              L4 Completes ➔ Cycles to L3 (Never drops to L1!)
-            </div>
+      {/* ── 1. UPPER CARD: RIDES PROGRESSION & PERMANENT CYCLE ── */}
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-9 lg:p-10 border border-[#1D1A1C]/8 shadow-[0_14px_45px_-14px_rgba(29,26,28,0.14)] relative overflow-hidden">
+        {/* Card Header */}
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-stone-100">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8EE] border border-[#F6B21A]/35 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#B86800] mb-2.5">
+              <Sparkles className="h-3 w-3 text-[#F39419]" />
+              Permanent Loyalty Architecture
+            </span>
+            <h3 className="font-editorial text-2xl sm:text-3xl text-[#1D1A1C] font-normal tracking-tight">
+              Rides Progression &amp; Permanent Cycle
+            </h3>
+            <p className="text-xs sm:text-sm text-[#5C5156] mt-1 font-medium">
+              Accumulate lifetime rides with guaranteed status protection and zero seasonal expiration.
+            </p>
           </div>
 
-          {/* Stepper with High-Discount Ragebait Badges on Each Level */}
-          <div className="relative pt-6 pb-2 px-2 sm:px-6">
-            {/* Connecting golden line */}
-            <div className="absolute left-8 right-8 top-13 h-1.5 bg-gradient-to-r from-amber-200 via-amber-400 to-[#F6B21A] rounded-full -z-0" />
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10">
-              {operator.levelOffers.map((offer) => {
-                const isSelected = activeLevel === offer.level;
-                return (
-                  <button
-                    key={offer.level}
-                    type="button"
-                    onClick={() => {
-                      setActiveLevel(offer.level);
-                      setModalStep("select-partner");
-                    }}
-                    className="flex flex-col items-center group cursor-pointer text-center"
-                  >
-                    {/* Ragebait Callout Badge */}
-                    <div
-                      className={`mb-2.5 px-3 py-1 rounded-full text-[11px] font-black tracking-tight whitespace-nowrap shadow-xs transition-all duration-300 ${
-                        isSelected
-                          ? "bg-[#1D1A1C] text-[#F6B21A] scale-105 ring-2 ring-[#F6B21A]"
-                          : "bg-gradient-to-r from-amber-50 to-orange-50 text-amber-900 border border-amber-200 hover:border-amber-400"
-                      }`}
-                    >
-                      {offer.ragebaitBadge}
-                    </div>
-
-                    {/* Node Circle */}
-                    <div
-                      className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 transition-all duration-300 ${
-                        isSelected
-                          ? "border-[#F6B21A] bg-[#1D1A1C] text-[#F6B21A] scale-110 shadow-lg ring-4 ring-[#F6B21A]/25"
-                          : "border-gray-300 bg-white text-[#5C5156] group-hover:border-[#F6B21A] group-hover:scale-105 shadow-xs"
-                      }`}
-                    >
-                      {offer.level === "L4" ? (
-                        <Crown className="h-5 w-5 text-[#F6B21A] animate-pulse" />
-                      ) : (
-                        <span className="font-extrabold text-xs">{offer.level}</span>
-                      )}
-                    </div>
-
-                    {/* Milestone Name */}
-                    <span
-                      className={`text-xs font-black mt-2 transition-colors ${
-                        isSelected ? "text-[#1D1A1C]" : "text-gray-600 group-hover:text-black"
-                      }`}
-                    >
-                      {offer.levelName}
-                    </span>
-                    <span className="text-[10px] text-gray-500 font-semibold mt-0.5">
-                      {offer.level === "L1"
-                        ? "Ride 1 (Welcome)"
-                        : offer.level === "L2"
-                        ? "Rides 2–4 (Explorer)"
-                        : offer.level === "L3"
-                        ? "Rides 5–8 (Elite)"
-                        : "Rides 9+ (VIP)"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFF8EE] border border-[#F39419]/30 text-[11px] font-extrabold text-[#B86800] self-start shrink-0 shadow-2xs">
+            <RotateCw className="h-3.5 w-3.5 text-[#F39419]" />
+            <span>L4 Completes · Cycles to L3 (Never drops to L1!)</span>
           </div>
         </div>
 
-        {/* ── 2. BOOK TICKETS BY SIMULATING BUTTON (CENTERED RIGHT UNDER PROGRESSION TRACK) ── */}
-        <div className="py-10 flex flex-col items-center justify-center text-center">
+        {/* Horizontal Stepper Track */}
+        <div className="relative pt-7 pb-4 px-0 sm:px-4">
+          {/* Connecting track line (Desktop/Tablet) */}
+          <div className="hidden sm:block absolute left-16 right-16 top-[92px] h-[2px] bg-stone-200 rounded-full -z-0">
+            <div className="h-full w-1/3 bg-gradient-to-r from-[#1D1A1C] via-[#F39419] to-[#F6B21A] rounded-full" />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 relative z-10">
+            {operator.levelOffers.map((offer) => {
+              const isSelected = activeLevel === offer.level;
+              const micro = tierMicroTags[offer.level];
+              return (
+                <button
+                  key={offer.level}
+                  type="button"
+                  onClick={() => {
+                    setActiveLevel(offer.level);
+                    setModalStep("select-partner");
+                  }}
+                  className="flex flex-col items-center group cursor-pointer text-center min-w-0 w-full p-2.5 sm:p-0 rounded-2xl sm:rounded-none bg-[#FFFDF9] sm:bg-transparent border border-stone-100 sm:border-0"
+                >
+                  {/* Top Offer Pill */}
+                  <div
+                    className={`mb-3 px-2.5 sm:px-3 py-1 rounded-xl sm:rounded-full text-[10px] sm:text-[11px] font-extrabold tracking-tight text-center leading-tight max-w-full lg:whitespace-nowrap min-h-[32px] sm:min-h-[28px] flex items-center justify-center shadow-2xs transition-all duration-300 ${
+                      isSelected
+                        ? "bg-[#1D1A1C] text-[#F6B21A] ring-2 ring-[#F6B21A]/40"
+                        : "bg-[#FFF8EE] text-[#6B4E23] border border-[#F39419]/25 group-hover:border-[#F39419]"
+                    }`}
+                  >
+                    {offer.ragebaitBadge}
+                  </div>
+
+                  {/* Node Circle */}
+                  <div
+                    className={`flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                      isSelected
+                        ? "border-[#F6B21A] bg-[#1D1A1C] text-[#F6B21A] scale-110 shadow-lg ring-4 ring-[#F6B21A]/20"
+                        : offer.level === "L4"
+                        ? "border-[#F6B21A] bg-white text-[#E68A00] group-hover:scale-105 shadow-sm"
+                        : "border-stone-200 bg-white text-[#1D1A1C] group-hover:border-[#F39419] group-hover:scale-105 shadow-xs"
+                    }`}
+                  >
+                    {offer.level === "L4" ? (
+                      <Crown className="h-5 w-5 text-[#F39419]" />
+                    ) : (
+                      <span className="font-extrabold text-xs sm:text-sm">{offer.level}</span>
+                    )}
+                  </div>
+
+                  {/* Milestone Name */}
+                  <span
+                    className={`text-xs sm:text-sm font-extrabold mt-2.5 transition-colors ${
+                      isSelected ? "text-[#1D1A1C]" : "text-[#1D1A1C]/85 group-hover:text-[#1D1A1C]"
+                    }`}
+                  >
+                    {offer.levelName}
+                  </span>
+                  <span className="text-[10px] text-[#8A7F83] font-bold uppercase tracking-wider mt-0.5">
+                    {offer.level === "L1"
+                      ? "Ride 1 (Welcome)"
+                      : offer.level === "L2"
+                      ? "Rides 2–4 (Explorer)"
+                      : offer.level === "L3"
+                      ? "Rides 5–8 (Elite)"
+                      : "Rides 9+ (VIP)"}
+                  </span>
+
+                  {/* Micro Status Tag */}
+                  <span
+                    className={`mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-extrabold border ${micro.cls}`}
+                  >
+                    {micro.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Wide Dark CTA Bar */}
+        <div className="mt-6 pt-6 border-t border-stone-100 flex flex-col items-center">
           <button
             type="button"
             onClick={() => setModalStep("select-partner")}
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-[#1D1A1C] hover:bg-[#2C272A] text-white text-sm sm:text-base font-extrabold shadow-xl hover:shadow-2xl hover:scale-102 transition-all duration-300 border border-[#F6B21A]/40 group"
+            className="w-full max-w-2xl rounded-2xl bg-[#1D1A1C] hover:bg-[#282326] p-3 sm:p-3.5 sm:pl-5 shadow-[0_14px_32px_-10px_rgba(29,26,28,0.45)] border border-[#F39419]/25 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 transition-all duration-300 hover:border-[#F39419]/60 group text-left"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6B21A] text-[#1D1A1C]">
-              <Sliders className="h-4 w-4" />
+            <div className="flex items-center gap-3.5 px-1 sm:px-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F39419]/15 border border-[#F39419]/35 text-[#F6B21A]">
+                <Sliders className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <div className="text-sm sm:text-base font-extrabold text-white leading-tight">
+                  Book Tickets by Simulating
+                </div>
+                <div className="text-[11px] text-white/65 font-medium mt-0.5">
+                  Simulate live tiered fares with partner operators
+                </div>
+              </div>
             </div>
-            <span>Book Tickets by Simulating</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#F6B21A] text-[#1D1A1C] text-xs font-black uppercase tracking-wider">
-              Select Travel Partner ➔
+
+            <span className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F39419] group-hover:bg-[#F6B21A] text-[#1D1A1C] text-xs font-black uppercase tracking-wider transition-colors shrink-0 shadow-sm">
+              <span>Select Travel Partner</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </button>
-          <p className="text-xs text-[#5C5156] mt-3 font-medium">
+
+          <p className="text-[11px] sm:text-xs text-[#5C5156] mt-3 font-medium text-center">
             Click to choose your travel company, simulate live fare discounts, and unlock direct seat booking!
           </p>
         </div>
+      </div>
 
-        {/* ── 3. WHY OUR GAMIFIED OFFERS STAND APART (THE 4 FEATURES INSIDE THIS SAME BOX) ── */}
-        <div className="pt-8 border-t border-gray-100">
-          <div className="text-center max-w-xl mx-auto mb-6">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E68A00]">
-              The UrRoute Loyalty Architecture
-            </span>
-            <h4 className="font-editorial text-xl sm:text-2xl font-bold text-[#1D1A1C] mt-1">
-              Why Our Gamified Offers Stand Apart
-            </h4>
-          </div>
+      {/* ── 2. SEPARATE ARCHITECTURE SECTION: WHY OUR GAMIFIED OFFERS STAND APART ── */}
+      <div className="mt-14 sm:mt-16">
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#B86800]">
+            The UrRoute Loyalty Architecture
+          </span>
+          <h3 className="font-editorial text-2xl sm:text-4xl text-[#1D1A1C] font-normal tracking-tight mt-1.5">
+            Why Our Gamified Offers Stand Apart
+          </h3>
+          <p className="text-xs sm:text-sm text-[#5C5156] mt-2 font-medium leading-relaxed">
+            Unlike ephemeral loyalty schemes, our gamified framework is mathematically balanced between passengers and bus operators for sustained viability.
+          </p>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Pillar 1: Operator Autonomous Pricing */}
-            <div className="p-4 rounded-2xl bg-[#FFF8EE]/60 border border-[#F6B21A]/20">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6B21A] text-[#1D1A1C] mb-2.5 shadow-2xs">
-                <Bus className="h-4 w-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {/* Pillar 1: Operator-Fixed Offers */}
+          <div className="rounded-2xl bg-white/95 p-5 sm:p-6 border border-[#1D1A1C]/8 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF4E0] text-[#E68A00] border border-[#F6B21A]/30 mb-4">
+                <Bus className="h-4.5 w-4.5" />
               </div>
-              <h5 className="font-extrabold text-xs text-[#1D1A1C] mb-1">
+              <h4 className="font-extrabold text-sm text-[#1D1A1C] mb-1.5">
                 Operator-Fixed Offers
-              </h5>
-              <p className="text-[11px] text-[#5C5156] leading-relaxed">
+              </h4>
+              <p className="text-xs text-[#5C5156] leading-relaxed">
                 Operators decide their own % rebates and margin caps to safeguard route profitability.
               </p>
             </div>
+            <div className="mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-stone-600">
+                Guaranteed Margins
+              </span>
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-800">
+                Direct Sync
+              </span>
+            </div>
+          </div>
 
-            {/* Pillar 2: Separate Seat Math */}
-            <div className="p-4 rounded-2xl bg-[#EEF2FF]/60 border border-blue-200">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white mb-2.5 shadow-2xs">
-                <Percent className="h-4 w-4" />
+          {/* Pillar 2: Separate Seat Calculation */}
+          <div className="rounded-2xl bg-white/95 p-5 sm:p-6 border border-[#1D1A1C]/8 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 mb-4">
+                <Percent className="h-4.5 w-4.5" />
               </div>
-              <h5 className="font-extrabold text-xs text-[#1D1A1C] mb-1">
+              <h4 className="font-extrabold text-sm text-[#1D1A1C] mb-1.5">
                 Separate Seat Calculation
-              </h5>
-              <p className="text-[11px] text-[#5C5156] leading-relaxed">
+              </h4>
+              <p className="text-xs text-[#5C5156] leading-relaxed">
                 Primary traveler receives unlocked tier discount; companions receive designated group offers.
               </p>
             </div>
+            <div className="mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-stone-600">
+                Per-Seat Pricing
+              </span>
+              <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-sky-700">
+                Fair Billing
+              </span>
+            </div>
+          </div>
 
-            {/* Pillar 3: L4 -> L3 Infinite Cycle */}
-            <div className="p-4 rounded-2xl bg-[#FFF3E0]/60 border border-orange-200">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-white mb-2.5 shadow-2xs">
-                <RotateCw className="h-4 w-4" />
+          {/* Pillar 3: L4 -> L3 Infinite Cycle */}
+          <div className="rounded-2xl bg-white/95 p-5 sm:p-6 border border-[#1D1A1C]/8 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600 border border-orange-200/80 mb-4">
+                <RotateCw className="h-4.5 w-4.5" />
               </div>
-              <h5 className="font-extrabold text-xs text-[#1D1A1C] mb-1">
+              <h4 className="font-extrabold text-sm text-[#1D1A1C] mb-1.5">
                 L4 ➔ L3 Infinite Cycle
-              </h5>
-              <p className="text-[11px] text-[#5C5156] leading-relaxed">
+              </h4>
+              <p className="text-xs text-[#5C5156] leading-relaxed">
                 Completing Level 4 automatically resets you to Level 3 — you never drop back to Level 1.
               </p>
             </div>
+            <div className="mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-stone-600">
+                Infinite Loop
+              </span>
+              <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-orange-700">
+                Retain Perks
+              </span>
+            </div>
+          </div>
 
-            {/* Pillar 4: Frozen Status Guarantee */}
-            <div className="p-4 rounded-2xl bg-[#F0FBF3]/60 border border-emerald-200">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white mb-2.5 shadow-2xs">
-                <Snowflake className="h-4 w-4" />
+          {/* Pillar 4: Frozen Status Guarantee */}
+          <div className="rounded-2xl bg-white/95 p-5 sm:p-6 border border-[#1D1A1C]/8 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 mb-4">
+                <Snowflake className="h-4.5 w-4.5" />
               </div>
-              <h5 className="font-extrabold text-xs text-[#1D1A1C] mb-1">
+              <h4 className="font-extrabold text-sm text-[#1D1A1C] mb-1.5">
                 Frozen Status Guarantee
-              </h5>
-              <p className="text-[11px] text-[#5C5156] leading-relaxed">
+              </h4>
+              <p className="text-xs text-[#5C5156] leading-relaxed">
                 If you take a break or ride another operator, your completed rides pause and stay locked forever.
               </p>
             </div>
+            <div className="mt-5 pt-3.5 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-stone-600">
+                Zero Expiration
+              </span>
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
+                Forever Locked
+              </span>
+            </div>
           </div>
         </div>
-
       </div>
 
       {/* ── DEDICATED MODAL EXPERIENCE: ONCE "BOOK TICKETS BY SIMULATING" IS CLICKED ── */}

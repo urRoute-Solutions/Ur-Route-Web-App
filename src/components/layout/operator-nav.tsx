@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Bus, LayoutDashboard, MapPin, CalendarDays, BookOpen, Gift, BarChart3, Menu, HeadphonesIcon, IndianRupee, Settings } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { NavUser } from "./nav-user";
+import { Logo as BrandLogo } from "@/components/ui/logo";
 
 const NAV_ITEMS = [
   { href: "/operator/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -26,16 +27,11 @@ interface OperatorNavProps {
 
 function Logo({ name }: { name?: string }) {
   return (
-    <Link href="/operator/dashboard" className="flex items-center gap-3 min-w-0">
-      <div className="w-10 h-10 rounded-xl bg-[#F6B21A] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(246,178,26,0.3)]">
-        <Bus className="h-5 w-5 text-[#08254B]" />
-      </div>
-      <div className="min-w-0">
-        <p className="font-extrabold text-[#F6B21A] text-lg tracking-tight leading-none">urRoute</p>
-        {name && (
-          <p className="text-[10px] text-white/50 font-black uppercase tracking-widest truncate max-w-[130px] mt-1">{name}</p>
-        )}
-      </div>
+    <Link href="/operator/dashboard" className="flex flex-col items-start gap-1 min-w-0">
+      <BrandLogo size="sm" />
+      {name && (
+        <p className="text-[10px] text-white/60 font-black uppercase tracking-widest truncate max-w-[160px]">{name}</p>
+      )}
     </Link>
   );
 }

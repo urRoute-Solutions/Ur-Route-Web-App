@@ -33,33 +33,37 @@ export default function LoginPage() {
   const [tab, setTab] = useState<Tab>("password");
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2 text-center">
-        <h2 className="text-3xl font-black tracking-tight" style={{ color: "#08254B" }}>Welcome back</h2>
-        <p className="text-gray-500 text-sm font-medium">
-          Sign in to your UrRoute account
+    <div className="space-y-6">
+      <div className="space-y-1.5 text-center">
+        <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-tight text-[#1D1A1C]">
+          Welcome back
+        </h2>
+        <p className="text-[#5C5156] text-xs sm:text-sm font-medium">
+          Sign in to your UrRoute account to manage trips &amp; rewards
         </p>
       </div>
 
       <GoogleButton redirectTo="/dashboard" />
 
       <div className="flex items-center gap-3">
-        <span className="h-px flex-1 bg-gray-200" />
-        <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest">or continue with</span>
-        <span className="h-px flex-1 bg-gray-200" />
+        <span className="h-px flex-1 bg-stone-200" />
+        <span className="text-[10px] font-bold text-[#8A7F83] uppercase tracking-[0.18em]">
+          or continue with
+        </span>
+        <span className="h-px flex-1 bg-stone-200" />
       </div>
 
-      <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+      <div className="flex gap-1 rounded-2xl bg-[#FFF6EA] border border-[#F39419]/20 p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "flex-1 rounded-lg px-3 py-2.5 text-sm font-bold transition-all",
+              "flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold transition-all",
               tab === t.id
-                ? "bg-white text-[#08254B] shadow-sm ring-1 ring-black/5"
-                : "text-gray-500 hover:text-[#08254B]",
+                ? "bg-[#1D1A1C] text-white shadow-sm"
+                : "text-[#5C5156] hover:text-[#1D1A1C]",
             )}
           >
             {t.label}
@@ -71,12 +75,11 @@ export default function LoginPage() {
       {tab === "email-otp" && <EmailOtpForm />}
       {tab === "phone" && <PhoneAuth redirectTo="/dashboard" />}
 
-      <p className="text-center text-sm font-medium text-gray-500 mt-6">
+      <p className="text-center text-xs sm:text-sm font-medium text-[#5C5156] pt-2">
         New to UrRoute?{" "}
         <Link
           href="/register"
-          className="font-bold hover:underline transition-all"
-          style={{ color: "#08254B" }}
+          className="font-bold text-[#B86800] hover:text-[#1D1A1C] hover:underline transition-colors"
         >
           Create an account
         </Link>
@@ -111,14 +114,16 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
-      <div className="space-y-2">
-        <Label htmlFor="identifier" className="text-gray-700 font-bold">Email or phone</Label>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-1">
+      <div className="space-y-1.5">
+        <Label htmlFor="identifier" className="text-xs font-bold uppercase tracking-wider text-[#5C5156]">
+          Email or phone
+        </Label>
         <Input
           id="identifier"
           {...register("identifier")}
           placeholder="you@example.com"
-          className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
+          className="h-12 rounded-xl bg-[#FFFDF9] border-[#EAD8B6]/80 text-[#1D1A1C] placeholder:text-[#8A7F83] focus-visible:ring-[#F39419] focus-visible:border-[#F39419] shadow-2xs"
         />
         {errors.identifier && (
           <p className="text-xs font-semibold text-red-500">
@@ -127,13 +132,14 @@ function PasswordForm() {
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password" className="text-gray-700 font-bold">Password</Label>
+          <Label htmlFor="password" className="text-xs font-bold uppercase tracking-wider text-[#5C5156]">
+            Password
+          </Label>
           <Link
             href="/forgot-password"
-            className="text-xs font-bold transition-all hover:underline"
-            style={{ color: "#08254B" }}
+            className="text-xs font-bold text-[#B86800] hover:text-[#1D1A1C] transition-colors hover:underline"
           >
             Forgot password?
           </Link>
@@ -143,7 +149,7 @@ function PasswordForm() {
           type="password"
           {...register("password")}
           placeholder="••••••••"
-          className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
+          className="h-12 rounded-xl bg-[#FFFDF9] border-[#EAD8B6]/80 text-[#1D1A1C] placeholder:text-[#8A7F83] focus-visible:ring-[#F39419] focus-visible:border-[#F39419] shadow-2xs"
         />
         {errors.password && (
           <p className="text-xs font-semibold text-red-500">{errors.password.message}</p>
@@ -158,8 +164,7 @@ function PasswordForm() {
 
       <Button
         type="submit"
-        className="w-full h-12 font-black rounded-xl shadow-md hover:shadow-lg transition-all mt-6"
-        style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
+        className="w-full h-12 rounded-full bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] font-extrabold shadow-md hover:shadow-lg transition-all mt-4"
         disabled={isSubmitting}
       >
         {isSubmitting ? "Signing in…" : "Sign in"}
@@ -230,25 +235,26 @@ function EmailOtpForm() {
   }
 
   return (
-    <div className="space-y-4 pt-2">
+    <div className="space-y-4 pt-1">
       {otpStep === "email" ? (
         <>
-          <div className="space-y-2">
-            <Label htmlFor="otp-email" className="text-gray-700 font-bold">Email</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="otp-email" className="text-xs font-bold uppercase tracking-wider text-[#5C5156]">
+              Email
+            </Label>
             <Input
               id="otp-email"
               type="email"
               value={otpEmail}
               onChange={(e) => setOtpEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-12 rounded-xl bg-gray-50 border-gray-200 focus-visible:ring-[#08254B] focus-visible:border-[#08254B] shadow-sm"
+              className="h-12 rounded-xl bg-[#FFFDF9] border-[#EAD8B6]/80 text-[#1D1A1C] placeholder:text-[#8A7F83] focus-visible:ring-[#F39419] focus-visible:border-[#F39419] shadow-2xs"
             />
           </div>
           {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
           <Button
             type="button"
-            className="w-full h-12 font-black rounded-xl shadow-md hover:shadow-lg transition-all mt-4"
-            style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
+            className="w-full h-12 rounded-full bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] font-extrabold shadow-md hover:shadow-lg transition-all mt-3"
             onClick={sendOtp}
             disabled={loading}
           >
@@ -257,8 +263,8 @@ function EmailOtpForm() {
         </>
       ) : (
         <>
-          <p className="text-sm text-center text-gray-500 font-medium">
-            Enter the 6-digit code sent to <span style={{ color: "#08254B" }} className="font-bold">{otpEmail}</span>
+          <p className="text-sm text-center text-[#5C5156] font-medium">
+            Enter the 6-digit code sent to <span className="font-bold text-[#1D1A1C]">{otpEmail}</span>
           </p>
           <div className="flex justify-center my-4">
             <OtpInput value={otpCode} onChange={setOtpCode} />
@@ -268,8 +274,7 @@ function EmailOtpForm() {
           )}
           <Button
             type="button"
-            className="w-full h-12 font-black rounded-xl shadow-md hover:shadow-lg transition-all"
-            style={{ backgroundColor: "#F6B21A", color: "#08254B" }}
+            className="w-full h-12 rounded-full bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] font-extrabold shadow-md hover:shadow-lg transition-all"
             onClick={verifyOtp}
             disabled={loading || otpCode.length !== 6}
           >
@@ -279,8 +284,7 @@ function EmailOtpForm() {
             type="button"
             onClick={sendOtp}
             disabled={countdown > 0 || loading}
-            className="w-full text-xs font-bold transition-all disabled:opacity-50 hover:underline mt-2"
-            style={{ color: "#08254B" }}
+            className="w-full text-xs font-bold text-[#B86800] hover:text-[#1D1A1C] transition-colors disabled:opacity-50 hover:underline mt-2"
           >
             {countdown > 0 ? `Resend in ${countdown}s` : "Resend code"}
           </button>

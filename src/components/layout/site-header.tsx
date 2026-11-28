@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, LayoutDashboard, Bus } from "lucide-react";
+import { Menu, LayoutDashboard } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -127,28 +128,16 @@ export function SiteHeader({ dashboardHref: initialHref }: SiteHeaderProps = {})
     >
       <div className="container flex h-16 items-center justify-between gap-4">
         {/* Logo */}
-        <Link href="/" className="shrink-0 flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F6B21A]">
-            <Bus className="h-4.5 w-4.5 text-[#08254B]" strokeWidth={2.5} />
-          </div>
-          <div className="flex flex-col leading-tight">
-            <span
-              className={cn(
-                "text-lg font-black tracking-tight transition-colors",
-                isTransparent ? "text-white" : "text-[#08254B]"
-              )}
-            >
-              Ur<span className="text-[#F6B21A]">Route</span>
-            </span>
-            <span
-              className={cn(
-                "text-[9px] font-medium tracking-wide transition-colors hidden sm:block",
-                isTransparent ? "text-white/60" : "text-[#666]"
-              )}
-            >
-              Every Journey Earns You More
-            </span>
-          </div>
+        <Link href="/" className="shrink-0 flex items-center gap-2.5">
+          <Logo size="default" />
+          <span
+            className={cn(
+              "text-[10px] font-medium tracking-wide transition-colors hidden sm:block",
+              isTransparent ? "text-white/70" : "text-[#666]"
+            )}
+          >
+            Every Journey Earns You More
+          </span>
         </Link>
 
         {/* Center nav */}
@@ -191,12 +180,7 @@ export function SiteHeader({ dashboardHref: initialHref }: SiteHeaderProps = {})
             <SheetContent side="right" className="w-72 border-l border-[#EAD8B6] bg-white p-6">
               {/* Mobile logo */}
               <div className="mb-8 flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F6B21A]">
-                  <Bus className="h-4 w-4 text-[#08254B]" strokeWidth={2.5} />
-                </div>
-                <span className="text-lg font-black text-[#08254B]">
-                  Ur<span className="text-[#F6B21A]">Route</span>
-                </span>
+                <Logo size="default" />
               </div>
 
               <nav className="flex flex-col gap-1">

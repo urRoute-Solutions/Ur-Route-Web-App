@@ -1,22 +1,29 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ShieldCheck, Check } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 export function LuxuryFooter() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  };
+
   return (
-    <footer className="relative z-10 w-full bg-[#1D1A1C] text-white pt-20 pb-12 px-6 sm:px-12 border-t border-white/10">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
+    <footer className="relative z-10 w-full bg-[#1D1A1C] text-white pt-16 sm:pt-20 pb-24 sm:pb-20 px-6 sm:px-12 border-t border-white/10">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 sm:gap-12 mb-14 sm:mb-16">
         
         {/* Brand Col */}
         <div className="lg:col-span-2 flex flex-col gap-4">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="font-editorial text-3xl font-bold tracking-tight text-white">
-              urRoute
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border border-[#F39419] text-[#F39419]">
-              Luxe
-            </span>
+          <Link href="/" className="inline-flex items-center w-max">
+            <Logo size="lg" />
           </Link>
           <p className="text-xs text-white/70 max-w-sm leading-relaxed mt-1">
             Redefining intercity and regional travel across India. Luxury coaches, verified operators, curated stays, and tier-based loyalty rewards that never expire.
@@ -62,26 +69,36 @@ export function LuxuryFooter() {
           <p className="text-xs text-white/70 leading-relaxed mb-3">
             Receive private weekend stay deals and operator upgrade passes.
           </p>
-          <div className="flex items-center rounded-full bg-white/10 border border-white/20 p-1.5 focus-within:border-[#F39419]">
+          <form
+            onSubmit={handleSubscribe}
+            className="flex items-center rounded-full bg-white/10 border border-white/20 p-1.5 focus-within:border-[#F39419]"
+          >
             <input
               type="email"
-              placeholder="Your email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (subscribed) setSubscribed(false);
+              }}
+              placeholder={subscribed ? "Subscribed!" : "Your email"}
+              aria-label="Email address for exclusive offers"
               className="w-full bg-transparent px-3 text-xs text-white outline-none placeholder:text-white/40"
             />
             <button
-              type="button"
+              type="submit"
+              aria-label="Subscribe to exclusive offers"
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F39419] text-[#1D1A1C] hover:scale-105 transition-transform"
             >
-              <ArrowRight className="h-3.5 w-3.5" />
+              {subscribed ? <Check className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
             </button>
-          </div>
+          </form>
         </div>
       </div>
 
       {/* Bottom Bar */}
-      <div className="max-w-7xl mx-auto pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-white/50 gap-4">
-        <p>© 2026 urRoute Technologies Ltd. All rights reserved.</p>
-        <div className="flex items-center gap-6">
+      <div className="max-w-7xl mx-auto pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-white/50 gap-4 sm:pr-20">
+        <p className="text-center sm:text-left">© 2026 urRoute Technologies Ltd. All rights reserved.</p>
+        <div className="flex flex-wrap items-center justify-center gap-6">
           <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
           <Link href="/contact" className="hover:text-white transition-colors">Security</Link>
