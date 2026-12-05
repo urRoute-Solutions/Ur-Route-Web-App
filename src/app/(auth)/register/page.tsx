@@ -2,17 +2,25 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { registerSchema, type RegisterInput } from "@/validators/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleButton } from "@/components/auth/google-button";
 
-export default function RegisterPage() {
+function safeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  return null;
+}
+
+function RegisterPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
   const [error, setError] = useState<string | null>(null);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterInput>({
@@ -28,7 +36,7 @@ export default function RegisterPage() {
     });
     const json = await res.json();
     if (!res.ok) { setError(json.error?.message ?? "Registration failed"); return; }
-    router.push("/dashboard");
+    router.push(nextPath ?? "/dashboard");
   }
 
   return (
@@ -38,7 +46,7 @@ export default function RegisterPage() {
         <p className="text-gray-500 text-sm font-medium">Join UrRoute and start earning rewards</p>
       </div>
 
-      <GoogleButton redirectTo="/dashboard" />
+      <GoogleButton redirectTo={nextPath ?? "/dashboard"} />
 
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-gray-200" />
@@ -136,11 +144,19 @@ export default function RegisterPage() {
         </p>
         <p className="text-sm font-medium text-gray-500">
           Have an account?{" "}
-          <Link href="/login" className="font-bold hover:underline transition-all" style={{ color: "#08254B" }}>
+          <Link href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} className="font-bold hover:underline transition-all" style={{ color: "#08254B" }}>
             Sign in
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-sm text-gray-500">Loading…</div>}>
+      <RegisterPageInner />
+    </Suspense>
   );
 }

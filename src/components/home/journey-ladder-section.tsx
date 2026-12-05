@@ -25,6 +25,8 @@ import {
   ArrowLeft,
   Sliders,
   X,
+  ArrowLeftRight,
+  Search,
 } from "lucide-react";
 
 export interface FleetOperatorConfig {
@@ -492,6 +494,9 @@ export function JourneyLadderSection() {
   const [selectedSeats, setSelectedSeats] = useState<string[]>(["L3", "U2"]); // Default: L3 (Primary) + U2 (Companion)
   const [activeDeckTab, setActiveDeckTab] = useState<"BOTH" | "LOWER" | "UPPER">("BOTH");
   const [activeLevel, setActiveLevel] = useState<"L1" | "L2" | "L3" | "L4">("L1");
+  const [selectedRideNumber, setSelectedRideNumber] = useState<number>(1);
+  const [partnerFrom, setPartnerFrom] = useState<string>("");
+  const [partnerTo, setPartnerTo] = useState<string>("");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -524,12 +529,55 @@ export function JourneyLadderSection() {
 
   const currentRoute = operator.routes[selectedRouteIdx] ?? operator.routes[0]!;
 
+  const normalizeCity = (val: string) =>
+    val.trim().toLowerCase().replace("bangalore", "bengaluru");
+
+  const filteredOperators = FLEET_OPERATORS.filter((fleet) => {
+    const f = normalizeCity(partnerFrom);
+    const t = normalizeCity(partnerTo);
+    if (!f && !t) return true;
+    return fleet.routes.some((r) => {
+      const rf = normalizeCity(r.from);
+      const rt = normalizeCity(r.to);
+      if (f && t) {
+        return (rf.includes(f) && rt.includes(t)) || (rf.includes(t) && rt.includes(f));
+      }
+      if (f) return rf.includes(f) || rt.includes(f);
+      return rt.includes(t) || rf.includes(t);
+    });
+  });
+
   // Handle clicking a partner card in Step 1
   const handlePartnerSelect = (partner: FleetOperatorConfig) => {
     setSelectedOperatorId(partner.id);
-    setSelectedRouteIdx(0);
-    if (partner.routes[0]) {
-      setTicketPrice(partner.routes[0].defaultPrice);
+    const f = normalizeCity(partnerFrom);
+    const t = normalizeCity(partnerTo);
+    let matchedIdx = 0;
+    if (f || t) {
+      const exactIdx = partner.routes.findIndex((r) => {
+        const rf = normalizeCity(r.from);
+        const rt = normalizeCity(r.to);
+        if (f && t) return rf.includes(f) && rt.includes(t);
+        if (f) return rf.includes(f);
+        return rt.includes(t);
+      });
+      if (exactIdx >= 0) {
+        matchedIdx = exactIdx;
+      } else {
+        const revIdx = partner.routes.findIndex((r) => {
+          const rf = normalizeCity(r.from);
+          const rt = normalizeCity(r.to);
+          if (f && t) return rf.includes(t) && rt.includes(f);
+          if (f) return rt.includes(f);
+          return rf.includes(t);
+        });
+        matchedIdx = revIdx >= 0 ? revIdx : 0;
+      }
+    }
+    const nextIdx = matchedIdx;
+    setSelectedRouteIdx(nextIdx);
+    if (partner.routes[nextIdx]) {
+      setTicketPrice(partner.routes[nextIdx].defaultPrice);
     }
     setSelectedSeats(["L3", "U2"]);
     setModalStep("simulator");
@@ -562,11 +610,47 @@ export function JourneyLadderSection() {
   const levelConfig =
     operator.levelOffers.find((l) => l.level === activeLevel) ?? operator.levelOffers[0]!;
 
+  const selectLevel = (lvl: "L1" | "L2" | "L3" | "L4") => {
+    setActiveLevel(lvl);
+    if (lvl === "L1") setSelectedRideNumber(1);
+    if (lvl === "L2") setSelectedRideNumber(2);
+    if (lvl === "L3") setSelectedRideNumber(5);
+    if (lvl === "L4") setSelectedRideNumber(9);
+  };
+
+  const rideOptions =
+    activeLevel === "L1"
+      ? [{ ride: 1, label: "Ride 1 (Welcome)", pct: levelConfig.primaryPct, isMax: true }]
+      : activeLevel === "L2"
+      ? [
+          { ride: 2, label: "Ride 2", pct: 5, isMax: false },
+          { ride: 3, label: "Ride 3", pct: 5, isMax: false },
+          { ride: 4, label: `Ride 4 · Max ${levelConfig.primaryPct}%`, pct: levelConfig.primaryPct, isMax: true },
+        ]
+      : activeLevel === "L3"
+      ? [
+          { ride: 5, label: "Ride 5", pct: 6, isMax: false },
+          { ride: 6, label: "Ride 6", pct: 6, isMax: false },
+          { ride: 7, label: "Ride 7", pct: 6, isMax: false },
+          { ride: 8, label: `Ride 8 · Max ${levelConfig.primaryPct}%`, pct: levelConfig.primaryPct, isMax: true },
+        ]
+      : [
+          { ride: 9, label: "Ride 9", pct: 8, isMax: false },
+          { ride: 10, label: "Ride 10", pct: 8, isMax: false },
+          { ride: 11, label: "Ride 11", pct: 8, isMax: false },
+          { ride: 12, label: "Ride 12", pct: 8, isMax: false },
+          { ride: 13, label: `Ride 13 · Max ${levelConfig.primaryPct}%`, pct: levelConfig.primaryPct, isMax: true },
+        ];
+
+  const activeRideOption =
+    rideOptions.find((r) => r.ride === selectedRideNumber) ?? rideOptions[0]!;
+  const effectivePrimaryPct = activeRideOption.pct;
+
   // 1. Primary Seat (First selected seat)
   const primarySeatLabel = selectedSeats[0];
   const primarySeat = SIMULATOR_SEATS.find((s) => s.label === primarySeatLabel);
   const primarySeatPrice = primarySeat ? getSeatBasePrice(primarySeat) : ticketPrice;
-  const rawPrimaryDiscount = selectedSeats.length > 0 ? primarySeatPrice * (levelConfig.primaryPct / 100) : 0;
+  const rawPrimaryDiscount = selectedSeats.length > 0 ? primarySeatPrice * (effectivePrimaryPct / 100) : 0;
   const primaryDiscount = Math.min(rawPrimaryDiscount, levelConfig.maxCap);
   const primaryFinalFare = selectedSeats.length > 0 ? primarySeatPrice - primaryDiscount : 0;
 
@@ -594,17 +678,22 @@ export function JourneyLadderSection() {
   const totalPayableFare = primaryFinalFare + totalCompanionsFinal;
   const totalSavings = totalBaseWithoutOffer - totalPayableFare;
 
-  // Once Book Tickets button is clicked: navigate directly to level deal / booking page flow with pre-selected seats
+  // Navigate to the unified /search page with operator, simulated level, and optional pre-selected seats
   const handleBookTickets = () => {
     setModalStep(null);
-    const seatsQuery = selectedSeats.length > 0 ? `?seats=${selectedSeats.join(",")}` : "";
-    if (currentRoute.tripId) {
-      router.push(`/book/${currentRoute.tripId}${seatsQuery}`);
-    } else {
-      router.push(
-        `/search?from=${encodeURIComponent(currentRoute.from)}&to=${encodeURIComponent(currentRoute.to)}&operator=${encodeURIComponent(operator.name)}`
-      );
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const simLevel = `LEVEL_${activeLevel.slice(1)}`;
+    const params = new URLSearchParams({
+      origin: currentRoute.from,
+      destination: currentRoute.to,
+      date: todayIso,
+      operator: operator.name,
+      level: simLevel,
+    });
+    if (selectedSeats.length > 0) {
+      params.set("seats", selectedSeats.join(","));
     }
+    router.push(`/search?${params.toString()}`);
   };
 
   function renderSeatButton(seat: SimulatorSeat) {
@@ -713,7 +802,7 @@ export function JourneyLadderSection() {
     return (
       <div className="rounded-2xl bg-white border border-[#EAD8B6] overflow-hidden shadow-xs">
         {/* Deck Header */}
-        <div className="flex items-center justify-between px-3.5 py-2 bg-[#08254B] text-white">
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#1D1A1C] text-white">
           <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#F6B21A]">
             <Bus className="h-3.5 w-3.5" />
             <span>{label}</span>
@@ -909,38 +998,6 @@ export function JourneyLadderSection() {
             })}
           </div>
         </div>
-
-        {/* Wide Dark CTA Bar */}
-        <div className="mt-6 pt-6 border-t border-stone-100 flex flex-col items-center">
-          <button
-            type="button"
-            onClick={() => setModalStep("select-partner")}
-            className="w-full max-w-2xl rounded-2xl bg-[#1D1A1C] hover:bg-[#282326] p-3 sm:p-3.5 sm:pl-5 shadow-[0_14px_32px_-10px_rgba(29,26,28,0.45)] border border-[#F39419]/25 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 transition-all duration-300 hover:border-[#F39419]/60 group text-left"
-          >
-            <div className="flex items-center gap-3.5 px-1 sm:px-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F39419]/15 border border-[#F39419]/35 text-[#F6B21A]">
-                <Sliders className="h-4.5 w-4.5" />
-              </div>
-              <div>
-                <div className="text-sm sm:text-base font-extrabold text-white leading-tight">
-                  Book Tickets by Simulating
-                </div>
-                <div className="text-[11px] text-white/65 font-medium mt-0.5">
-                  Simulate live tiered fares with partner operators
-                </div>
-              </div>
-            </div>
-
-            <span className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F39419] group-hover:bg-[#F6B21A] text-[#1D1A1C] text-xs font-black uppercase tracking-wider transition-colors shrink-0 shadow-sm">
-              <span>Select Travel Partner</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </button>
-
-          <p className="text-[11px] sm:text-xs text-[#5C5156] mt-3 font-medium text-center">
-            Click to choose your travel company, simulate live fare discounts, and unlock direct seat booking!
-          </p>
-        </div>
       </div>
 
       {/* ── 2. SEPARATE ARCHITECTURE SECTION: WHY OUR GAMIFIED OFFERS STAND APART ── */}
@@ -1055,18 +1112,18 @@ export function JourneyLadderSection() {
       {/* ── DEDICATED MODAL EXPERIENCE: ONCE "BOOK TICKETS BY SIMULATING" IS CLICKED ── */}
       {mounted && modalStep !== null && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[99999] flex items-start justify-center p-3 sm:p-6 md:p-8 pt-8 sm:pt-14 pb-16 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
+          className="fixed top-[70px] sm:top-[74px] inset-x-0 bottom-0 z-[480] flex items-start justify-center p-3 sm:p-6 md:p-8 pt-4 sm:pt-8 pb-16 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
           onClick={() => setModalStep(null)}
         >
           <div
-            className="relative w-full max-w-5xl my-auto bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 sm:p-8 md:p-10"
+            className="relative w-full max-w-6xl my-auto bg-white rounded-3xl shadow-2xl border border-gray-100 p-5 sm:p-8 lg:p-9"
             onClick={(e) => e.stopPropagation()}
           >
             {/* ── STEP 1 VIEW: PLEASE SELECT YOUR TRAVEL PARTNER (NEW FLEETS CARDS) ── */}
             {modalStep === "select-partner" && (
               <div>
                 {/* Modal Top Header Bar */}
-                <div className="flex items-start justify-between gap-4 pb-6 border-b border-gray-100 mb-6">
+                <div className="flex items-start justify-between gap-4 pb-5 border-b border-gray-100 mb-5">
                   <div>
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF8EE] border border-[#F6B21A]/30 text-[10px] font-extrabold uppercase tracking-widest text-[#E68A00] mb-2">
                       <Sparkles className="h-3.5 w-3.5 text-[#F6B21A]" />
@@ -1076,7 +1133,7 @@ export function JourneyLadderSection() {
                       Please Select Your Travel Partner
                     </h3>
                     <p className="text-xs sm:text-sm text-[#5C5156] mt-1 font-medium">
-                      Select your preferred travel company to simulate live route fares, companion bonuses & operator loyalty discounts.
+                      Select your preferred travel company to simulate live route fares, companion bonuses &amp; operator loyalty discounts.
                     </p>
                   </div>
 
@@ -1091,9 +1148,101 @@ export function JourneyLadderSection() {
                   </button>
                 </div>
 
+                {/* From → To Route Filter Dashboard */}
+                <div className="mb-6 rounded-3xl md:rounded-full bg-[#FFF9F2] border border-[#EAD8B6] p-2 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                  <div className="flex-1 flex items-center gap-2.5 bg-white rounded-2xl md:rounded-full px-3.5 py-2 border border-stone-100">
+                    <MapPin className="h-4 w-4 text-[#E68A00] shrink-0" />
+                    <div className="flex flex-col flex-1 min-w-0">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#8A7F83]">From</span>
+                      <input
+                        type="text"
+                        list="partner-city-options"
+                        value={partnerFrom}
+                        onChange={(e) => setPartnerFrom(e.target.value)}
+                        placeholder="e.g. Coimbatore"
+                        aria-label="Filter by origin city"
+                        className="w-full bg-transparent text-xs sm:text-sm font-extrabold text-[#1D1A1C] outline-none placeholder:text-stone-400"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prevFrom = partnerFrom;
+                      setPartnerFrom(partnerTo);
+                      setPartnerTo(prevFrom);
+                    }}
+                    aria-label="Swap origin and destination"
+                    className="self-center flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white border border-[#EAD8B6] text-[#1D1A1C] hover:border-[#F39419] hover:text-[#E68A00] transition-colors shadow-2xs"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                  </button>
+
+                  <div className="flex-1 flex items-center gap-2.5 bg-white rounded-2xl md:rounded-full px-3.5 py-2 border border-stone-100">
+                    <MapPin className="h-4 w-4 text-[#1D1A1C] shrink-0" />
+                    <div className="flex flex-col flex-1 min-w-0">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#8A7F83]">To</span>
+                      <input
+                        type="text"
+                        list="partner-city-options"
+                        value={partnerTo}
+                        onChange={(e) => setPartnerTo(e.target.value)}
+                        placeholder="e.g. Chennai"
+                        aria-label="Filter by destination city"
+                        className="w-full bg-transparent text-xs sm:text-sm font-extrabold text-[#1D1A1C] outline-none placeholder:text-stone-400"
+                      />
+                    </div>
+                  </div>
+
+                  {(partnerFrom || partnerTo) ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerFrom("");
+                        setPartnerTo("");
+                      }}
+                      className="rounded-2xl md:rounded-full px-5 py-2.5 bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] text-xs font-extrabold transition-colors shrink-0"
+                    >
+                      Show All
+                    </button>
+                  ) : (
+                    <div className="hidden md:flex items-center gap-1.5 px-4 text-[11px] font-bold text-[#8A7F83] shrink-0">
+                      <Search className="h-3.5 w-3.5 text-[#F39419]" />
+                      <span>All {FLEET_OPERATORS.length} Partners</span>
+                    </div>
+                  )}
+
+                  <datalist id="partner-city-options">
+                    {["Chennai", "Coimbatore", "Bengaluru", "Madurai", "Hyderabad", "Pondicherry", "Trichy", "Salem"].map((city) => (
+                      <option key={city} value={city} />
+                    ))}
+                  </datalist>
+                </div>
+
                 {/* Fleet Operator Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-2">
-                  {FLEET_OPERATORS.map((fleet) => (
+                {filteredOperators.length === 0 ? (
+                  <div className="rounded-2xl bg-[#FFFDF9] border border-dashed border-[#EAD8B6] p-10 text-center space-y-3">
+                    <p className="font-editorial text-xl text-[#1D1A1C]">
+                      No partner fleets found for {partnerFrom || "any origin"} → {partnerTo || "any destination"}
+                    </p>
+                    <p className="text-xs text-[#5C5156]">
+                      Try swapping cities or clear the filter to view all available travel partners.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartnerFrom("");
+                        setPartnerTo("");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#1D1A1C] text-white px-5 py-2 text-xs font-bold hover:bg-[#F39419] hover:text-[#1D1A1C] transition-colors"
+                    >
+                      Show All Partners
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-2">
+                    {filteredOperators.map((fleet) => (
                     <div
                       key={fleet.id}
                       onClick={() => handlePartnerSelect(fleet)}
@@ -1165,40 +1314,66 @@ export function JourneyLadderSection() {
                       </div>
                     </div>
                   ))}
-                </div>
+                  </div>
+                )}
               </div>
             )}
 
             {/* ── STEP 2 VIEW: ACTUAL SIMULATOR PAGE ── */}
             {modalStep === "simulator" && (
               <div>
-                {/* Modal Top Header Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-6 border-b border-gray-100 mb-6">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E68A00] bg-[#FFF8EE] border border-[#F6B21A]/30 px-3 py-1 rounded-full">
-                        Step 2 of 2 · Travels Fare Simulator
-                      </span>
+                {/* Modal Top Header Bar (Clean 2-Row Executive Layout — Never Squeezed) */}
+                <div className="space-y-4 pb-6 border-b border-stone-100 mb-6">
+                  {/* Top Bar: Step Badge + Back + Close */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setModalStep("select-partner")}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E68A00] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8EE] hover:bg-[#F39419]/15 border border-[#EAD8B6] px-3.5 py-1.5 text-[11px] font-extrabold text-[#1D1A1C] transition-colors cursor-pointer"
                       >
-                        <ArrowLeft className="h-3 w-3" />
-                        Change Travel Partner
+                        <ArrowLeft className="h-3.5 w-3.5 text-[#E68A00]" />
+                        <span>Change Travel Partner</span>
                       </button>
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#B86800] bg-[#FFF8EE] border border-[#F6B21A]/35 px-3 py-1.5 rounded-full whitespace-nowrap">
+                        <Sparkles className="h-3 w-3 text-[#F39419]" />
+                        Step 2 of 2 · Travels Fare Simulator
+                      </span>
                     </div>
-                    <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#1D1A1C]">
-                      Simulate Your Fare with {operator.name}
-                    </h3>
-                    <p className="text-xs text-[#5C5156] mt-0.5">
-                      Exact transparent calculation: Primary traveler gets {levelConfig.primaryPct}% operator rebate; companions get {levelConfig.companionPct}% companion rebate.
-                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => setModalStep(null)}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-[#1D1A1C] text-xs font-bold transition-colors cursor-pointer shrink-0"
+                      aria-label="Close"
+                    >
+                      <X className="h-4 w-4" />
+                      <span>Close</span>
+                    </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0 self-start">
-                    {/* Operator Switcher Chips */}
-                    <div className="hidden lg:flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                  {/* Full-Width Editorial Title + Partner Quick-Switcher */}
+                  <div className="rounded-2xl bg-gradient-to-r from-[#FFF9F2] via-[#FFFDF9] to-[#FFF4E0] border border-[#EAD8B6]/80 p-4 sm:p-5 flex flex-col gap-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                      <div>
+                        <h3 className="font-editorial text-2xl sm:text-3xl font-normal text-[#1D1A1C] tracking-tight">
+                          Simulate Your Fare with <span className="font-bold text-[#B86800]">{operator.name}</span>
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#5C5156] mt-1 font-medium">
+                          Exact transparent calculation: Primary traveler gets <strong className="text-[#1D1A1C]">{effectivePrimaryPct}% operator rebate</strong>; companions get <strong className="text-[#B86800]">{levelConfig.companionPct}% companion rebate</strong>.
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full bg-[#1D1A1C] text-[#F6B21A] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                        <Star className="h-3 w-3 fill-current" />
+                        {operator.rating} · {operator.badge}
+                      </span>
+                    </div>
+
+                    {/* Operator Switcher Chips (Full Width, Clean Wrap) */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#EAD8B6]/60">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7F83] mr-1">
+                        Switch Partner:
+                      </span>
                       {FLEET_OPERATORS.map((op) => (
                         <button
                           key={op.id}
@@ -1210,220 +1385,328 @@ export function JourneyLadderSection() {
                               setTicketPrice(op.routes[0].defaultPrice);
                             }
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all whitespace-nowrap border ${
                             selectedOperatorId === op.id
-                              ? "bg-white text-[#1D1A1C] shadow-xs"
-                              : "text-gray-500 hover:text-black"
+                              ? "bg-[#1D1A1C] text-[#F6B21A] border-[#1D1A1C] shadow-xs"
+                              : "bg-white text-[#5C5156] border-[#EAD8B6]/80 hover:border-[#F39419] hover:text-[#1D1A1C]"
                           }`}
                         >
                           {op.name}
                         </button>
                       ))}
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setModalStep(null)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors cursor-pointer"
-                      aria-label="Close"
-                    >
-                      <X className="h-4 w-4" />
-                      <span>Close</span>
-                    </button>
                   </div>
                 </div>
 
-                {/* Level Comparison Tabs */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-                  {operator.levelOffers.map((offer) => {
-                    const isLActive = activeLevel === offer.level;
-                    return (
-                      <button
-                        key={offer.level}
-                        type="button"
-                        onClick={() => setActiveLevel(offer.level)}
-                        className={`p-3 rounded-2xl border text-left transition-all ${
-                          isLActive
-                            ? "bg-[#1D1A1C] text-white border-[#1D1A1C] shadow-md scale-101"
-                            : "bg-white hover:bg-amber-50/40 text-[#1D1A1C] border-gray-200"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span
-                            className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                              isLActive ? "bg-[#F6B21A] text-[#1D1A1C]" : "bg-amber-100 text-amber-900"
+                {/* ── 1. SIDE-BY-SIDE SPLIT SEAT BOOKING LAYOUT (MATCHING /book/[tripId] STEP 2) ── */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-6">
+                  {/* Left Column (8 cols): Legend + Side-by-Side Lower & Upper Decks */}
+                  <div className="lg:col-span-8 space-y-4">
+                    {/* Legend & Deck Filter Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFDF9] p-3.5 sm:px-4 rounded-2xl border border-[#EAD8B6]/80 shadow-2xs">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#1D1A1C]">
+                          <span className="w-4 h-4 rounded bg-[#1D1A1C] text-[#F6B21A] text-[9px] flex items-center justify-center font-black">👑</span>
+                          Primary ({effectivePrimaryPct}% Off)
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#E68A00]">
+                          <span className="w-4 h-4 rounded bg-[#FFF8EE] border border-[#E68A00] text-[#E68A00] text-[9px] flex items-center justify-center font-black">👥</span>
+                          Companion ({levelConfig.companionPct}% Off)
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#5C5156]">
+                          <span className="w-4 h-4 rounded bg-white border border-[#EAD8B6]" />
+                          Available
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-stone-400">
+                          <span className="w-4 h-4 rounded bg-stone-200 border border-stone-300" />
+                          Sold
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 bg-white border border-[#EAD8B6] p-1 rounded-xl shrink-0 self-start sm:self-auto text-[11px] font-bold">
+                        {(["BOTH", "LOWER", "UPPER"] as const).map((tab) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            onClick={() => setActiveDeckTab(tab)}
+                            className={`px-2.5 py-1 rounded-lg transition-all ${
+                              activeDeckTab === tab
+                                ? "bg-[#1D1A1C] text-[#F6B21A] shadow-2xs"
+                                : "text-[#5C5156] hover:text-[#1D1A1C]"
                             }`}
                           >
-                            {offer.level}
-                          </span>
-                          <span className={`text-xs font-bold ${isLActive ? "text-[#F6B21A]" : "text-[#E68A00]"}`}>
-                            {offer.primaryPct}% Off
-                          </span>
+                            {tab === "BOTH" ? "Both" : tab === "LOWER" ? "Lower" : "Upper"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Side-by-Side Decks */}
+                    <div className={`grid gap-4 ${activeDeckTab === "BOTH" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 max-w-md mx-auto"}`}>
+                      {(activeDeckTab === "BOTH" || activeDeckTab === "LOWER") && renderDeck("LOWER", `Lower Deck (₹${ticketPrice}–₹${ticketPrice + 100})`)}
+                      {(activeDeckTab === "BOTH" || activeDeckTab === "UPPER") && renderDeck("UPPER", `Upper Deck (₹${ticketPrice - 100}–₹${ticketPrice - 50})`)}
+                    </div>
+                  </div>
+
+                  {/* Right Sticky Column (4 cols): Partner, Route & Live Selected Berths Summary */}
+                  <aside className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
+                    <div className="rounded-3xl bg-[#FFFDF9] border border-[#EAD8B6] shadow-sm overflow-hidden">
+                      {/* Dark Espresso Header */}
+                      <div className="px-5 py-4 bg-[#1D1A1C] text-white flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#F6B21A] truncate">
+                            {operator.name}
+                          </p>
+                          <p className="text-sm font-extrabold truncate mt-0.5">
+                            {currentRoute.name}
+                          </p>
                         </div>
-                        <div className="text-xs font-bold truncate">{offer.levelName}</div>
-                      </button>
-                    );
-                  })}
+                        <Bus className="h-5 w-5 text-[#F39419] shrink-0" />
+                      </div>
+
+                      <div className="p-4 sm:p-5 space-y-4">
+                        {/* Route & Base Fare Selector */}
+                        <div className="space-y-2">
+                          <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#8A7F83]">
+                            Route &amp; Base Fare
+                          </label>
+                          <select
+                            value={selectedRouteIdx}
+                            onChange={(e) => handleRouteChange(Number(e.target.value))}
+                            className="w-full bg-white border border-[#EAD8B6] rounded-xl px-3 py-2 text-xs font-bold text-[#1D1A1C] focus:outline-none focus:ring-2 focus:ring-[#F39419]"
+                          >
+                            {operator.routes.map((r, idx) => (
+                              <option key={idx} value={idx}>
+                                {r.name} (₹{r.defaultPrice})
+                              </option>
+                            ))}
+                          </select>
+                          <div className="flex items-center justify-between text-[11px] text-[#5C5156] font-semibold">
+                            <span>Edit Base Fare:</span>
+                            <div className="flex items-center gap-1">
+                              <span className="font-bold">₹</span>
+                              <input
+                                type="number"
+                                min="200"
+                                max="3000"
+                                value={ticketPrice}
+                                onChange={(e) => setTicketPrice(Math.max(100, Number(e.target.value)))}
+                                className="w-20 text-right font-extrabold text-[#1D1A1C] border border-[#EAD8B6] rounded-lg px-2 py-1 bg-white text-xs"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Selected Berths Chips */}
+                        <div className="pt-3 border-t border-stone-100">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7F83] mb-2">
+                            Selected Berths ({selectedSeats.length})
+                          </p>
+                          {selectedSeats.length === 0 ? (
+                            <p className="text-xs text-[#8A7F83] italic">
+                              Tap any available berth on the deck.
+                            </p>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {selectedSeats.map((lbl, idx) => {
+                                const sObj = SIMULATOR_SEATS.find((s) => s.label === lbl);
+                                const price = sObj ? getSeatBasePrice(sObj) : ticketPrice;
+                                return (
+                                  <span
+                                    key={lbl}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold border ${
+                                      idx === 0
+                                        ? "bg-[#1D1A1C] text-[#F6B21A] border-[#1D1A1C]"
+                                        : "bg-[#FFF8EE] text-[#1D1A1C] border-[#F39419]/40"
+                                    }`}
+                                  >
+                                    {lbl} <span className={idx === 0 ? "text-white/80" : "text-[#B86800]"}>₹{price}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Quick Fare Totals */}
+                        <div className="pt-3 border-t border-stone-100 space-y-1.5 text-xs">
+                          <div className="flex justify-between text-[#5C5156] font-medium">
+                            <span>Base Total ({selectedSeats.length} seat{selectedSeats.length === 1 ? "" : "s"})</span>
+                            <span className="font-bold text-[#1D1A1C]">₹{totalBaseWithoutOffer.toFixed(0)}</span>
+                          </div>
+                          <div className="flex justify-between text-emerald-700 font-bold">
+                            <span>{levelConfig.level} · {activeRideOption.label}</span>
+                            <span>− ₹{totalSavings.toFixed(2)}</span>
+                          </div>
+                          <div className="pt-2 border-t border-stone-100 flex justify-between items-baseline">
+                            <span className="font-extrabold text-sm text-[#1D1A1C]">Estimated Net</span>
+                            <span className="font-extrabold text-2xl text-[#E68A00]">₹{totalPayableFare.toFixed(0)}</span>
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="pt-1 flex flex-col gap-2">
+                          <button
+                            type="button"
+                            onClick={handleBookTickets}
+                            disabled={selectedSeats.length === 0}
+                            className="w-full py-3 rounded-full bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] disabled:opacity-40 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md transition-all"
+                          >
+                            <span>Book Selected Berths</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setModalStep("select-partner")}
+                            className="w-full py-2.5 rounded-full bg-white border border-[#1D1A1C]/15 hover:bg-[#FFF8EE] text-[#1D1A1C] text-xs font-bold transition-colors"
+                          >
+                            ← Change Travel Partner
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </aside>
                 </div>
 
-                {/* Simulator Route & Operator Selection Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-                  {/* Selected Travel Partner */}
-                  <div className="bg-[#FFF8EE]/60 rounded-2xl p-4 border border-[#F6B21A]/20">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-bold text-[#5C5156] uppercase flex items-center gap-1.5">
-                        <Bus className="h-3.5 w-3.5 text-[#E68A00]" />
-                        Selected Travel Partner
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setModalStep("select-partner")}
-                        className="text-[10px] text-[#E68A00] font-bold hover:underline"
-                      >
-                        Change Partner
-                      </button>
+                {/* ── 2. GAME LEVEL REWARD ARENA (BELOW SEAT SECTION) ── */}
+                <div
+                  className="relative overflow-hidden rounded-3xl p-5 sm:p-6 mb-6 text-white border border-[#F39419]/30 shadow-xl"
+                  style={{
+                    background: "linear-gradient(135deg, #161415 0%, #241E20 55%, #332520 100%)",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-16 right-0 h-44 w-44 rounded-full bg-[#F39419]/15 blur-3xl"
+                  />
+
+                  <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F39419]/20 border border-[#F39419]/40 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6B21A] mb-1.5">
+                        <Zap className="h-3 w-3" />
+                        {operator.name} · Game Level Quest Rewards
+                      </span>
+                      <h4 className="font-editorial text-xl sm:text-2xl text-white font-normal">
+                        Tap a Level Card to Unlock &amp; Simulate Your Fare
+                      </h4>
                     </div>
-                    <div className="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-gray-200">
-                      <div className="h-10 w-14 relative rounded-lg overflow-hidden shrink-0">
-                        <Image
-                          src={operator.image}
-                          alt={operator.name}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="truncate">
-                        <div className="text-xs font-black text-[#1D1A1C] truncate">
-                          {operator.name}
-                        </div>
-                        <div className="text-[10px] text-gray-500 truncate">
-                          {operator.coachType}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-[#E68A00] font-semibold mt-1.5 block">
-                      ⭐ {operator.badge} · {operator.rating} Rating
+                    <span className="text-[11px] font-bold text-[#F7D9C6]/80 self-start sm:self-center">
+                      Active: <strong className="text-[#F6B21A]">{levelConfig.level} ({levelConfig.levelName})</strong>
                     </span>
                   </div>
 
-                  {/* Route & Base Fare */}
-                  <div className="bg-[#FFF8EE]/60 rounded-2xl p-4 border border-[#F6B21A]/20">
-                    <label className="block text-[11px] font-bold text-[#5C5156] uppercase mb-1.5 flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[#E68A00]" />
-                      Route & Base Fare
-                    </label>
-                    <select
-                      value={selectedRouteIdx}
-                      onChange={(e) => handleRouteChange(Number(e.target.value))}
-                      className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-[#1D1A1C] focus:outline-none focus:ring-2 focus:ring-[#F6B21A]"
-                    >
-                      {operator.routes.map((r, idx) => (
-                        <option key={idx} value={idx}>
-                          {r.name} (₹{r.defaultPrice})
-                        </option>
-                      ))}
-                    </select>
-                    <div className="flex items-center justify-between mt-2 text-[10px] text-gray-500 font-medium">
-                      <span>Edit Base Fare per Seat:</span>
-                      <div className="flex items-center gap-1">
-                        <span className="font-bold text-gray-500">₹</span>
-                        <input
-                          type="number"
-                          min="200"
-                          max="3000"
-                          value={ticketPrice}
-                          onChange={(e) => setTicketPrice(Math.max(100, Number(e.target.value)))}
-                          className="w-20 text-right font-black text-[#1D1A1C] border border-gray-300 rounded px-1.5 py-0.5 bg-white text-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  {/* 4 Interactive Game Level Cards */}
+                  <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {operator.levelOffers.map((offer) => {
+                      const isLActive = activeLevel === offer.level;
+                      const questMeta =
+                        offer.level === "L1"
+                          ? {
+                              status: "UNLOCKED",
+                              ridesRequired: 1,
+                              headline: `${offer.primaryPct}% OFF`,
+                              subLabel: "Welcome Offer",
+                              questText: "Instant reward on your very 1st ride with this partner.",
+                            }
+                          : offer.level === "L2"
+                          ? {
+                              status: "2 RIDES QUEST",
+                              ridesRequired: 2,
+                              headline: `MAX ${offer.primaryPct}% OFF`,
+                              subLabel: "Explorer Tier",
+                              questText: "Complete 2 rides on diff routes with 4% off to unlock this level.",
+                            }
+                          : offer.level === "L3"
+                          ? {
+                              status: "3 RIDES QUEST",
+                              ridesRequired: 3,
+                              headline: `MAX ${offer.primaryPct}% OFF`,
+                              subLabel: "Elite Loyalty",
+                              questText: "Complete 3 rides on diff routes with 6% off to unlock this level.",
+                            }
+                          : {
+                              status: "4 RIDES BOSS",
+                              ridesRequired: 4,
+                              headline: `MAX ${offer.primaryPct}% OFF`,
+                              subLabel: "Champion VIP",
+                              questText: "Unlock after completing 4 rides! Cycles L4 ➔ L3 forever.",
+                            };
 
-                {/* ── INTERACTIVE COACH SEAT DECK PREVIEW ── */}
-                <div className="rounded-3xl bg-gradient-to-br from-[#FFFDF9] to-[#FFF8EE] border-2 border-amber-200/80 p-5 sm:p-6 mb-6 shadow-xs">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-amber-200/60 mb-4">
-                    <div>
-                      <h4 className="text-sm font-black text-[#1D1A1C] flex items-center gap-2">
-                        <Bus className="h-4 w-4 text-[#E68A00]" />
-                        <span>Interactive Coach Seat Deck & Berth Price Preview</span>
-                      </h4>
-                      <p className="text-[11px] text-[#5C5156] mt-0.5">
-                        Click berths to simulate your booking • 👑 First seat gets <strong className="text-[#08254B]">{levelConfig.primaryPct}% Primary Off</strong>, 👥 additional seats get <strong className="text-[#E68A00]">{levelConfig.companionPct}% Companion Off</strong>
-                      </p>
-                    </div>
+                      return (
+                        <button
+                          key={offer.level}
+                          type="button"
+                          onClick={() => selectLevel(offer.level)}
+                          className={`group relative rounded-2xl p-4 text-left transition-all duration-300 flex flex-col justify-between border ${
+                            isLActive
+                              ? "bg-gradient-to-b from-[#2E2520] to-[#1D1A1C] border-[#F6B21A] ring-2 ring-[#F6B21A]/40 shadow-[0_10px_30px_-8px_rgba(246,178,26,0.45)] -translate-y-0.5"
+                              : "bg-white/5 hover:bg-white/10 border-white/10 hover:border-[#F39419]/50"
+                          }`}
+                        >
+                          <div>
+                            {/* Top Level & Quest Status Row */}
+                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                                    isLActive
+                                      ? "bg-[#F6B21A] text-[#1D1A1C]"
+                                      : "bg-white/15 text-[#F6B21A]"
+                                  }`}
+                                >
+                                  {offer.level === "L4" && <Crown className="h-3 w-3" />}
+                                  {offer.level}
+                                </span>
+                                {offer.level === "L1" && (
+                                  <span className="text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-2xs">
+                                    You are here
+                                  </span>
+                                )}
+                              </div>
+                              <span
+                                className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                                  isLActive
+                                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+                                    : "bg-white/10 text-[#F7D9C6]/75"
+                                }`}
+                              >
+                                {isLActive ? "SIMULATING" : questMeta.status}
+                              </span>
+                            </div>
 
-                    {/* Deck View Filter Tabs */}
-                    <div className="flex items-center gap-1 bg-white/80 border border-amber-200 p-1 rounded-xl shrink-0 self-start md:self-auto text-xs font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setActiveDeckTab("BOTH")}
-                        className={`px-3 py-1 rounded-lg transition-all ${
-                          activeDeckTab === "BOTH"
-                            ? "bg-[#1D1A1C] text-[#F6B21A] shadow-xs"
-                            : "text-gray-600 hover:text-black"
-                        }`}
-                      >
-                        Both Decks
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveDeckTab("LOWER")}
-                        className={`px-3 py-1 rounded-lg transition-all ${
-                          activeDeckTab === "LOWER"
-                            ? "bg-[#1D1A1C] text-[#F6B21A] shadow-xs"
-                            : "text-gray-600 hover:text-black"
-                        }`}
-                      >
-                        Lower Deck
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveDeckTab("UPPER")}
-                        className={`px-3 py-1 rounded-lg transition-all ${
-                          activeDeckTab === "UPPER"
-                            ? "bg-[#1D1A1C] text-[#F6B21A] shadow-xs"
-                            : "text-gray-600 hover:text-black"
-                        }`}
-                      >
-                        Upper Deck
-                      </button>
-                    </div>
-                  </div>
+                            {/* Main Reward Offer */}
+                            <p className="text-xl sm:text-2xl font-black text-[#F6B21A] tracking-tight leading-none">
+                              {questMeta.headline}
+                            </p>
+                            <p className="text-xs font-extrabold text-white mt-1">
+                              {questMeta.subLabel}
+                            </p>
 
-                  {/* Seat Decks Display */}
-                  <div className={`grid gap-4 mb-4 ${activeDeckTab === "BOTH" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1 max-w-lg mx-auto"}`}>
-                    {(activeDeckTab === "BOTH" || activeDeckTab === "LOWER") && renderDeck("LOWER", `Lower Deck (₹${ticketPrice} – ₹${ticketPrice + 100})`)}
-                    {(activeDeckTab === "BOTH" || activeDeckTab === "UPPER") && renderDeck("UPPER", `Upper Deck (₹${ticketPrice - 100} – ₹${ticketPrice - 50})`)}
-                  </div>
+                            {/* Quest Requirement Description */}
+                            <p className="text-[11px] text-[#F7D9C6]/80 leading-relaxed mt-2">
+                              {questMeta.questText}
+                            </p>
+                          </div>
 
-                  {/* Legend & Selected Seats Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-amber-200/50 text-[11px]">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 font-bold text-[#08254B]">
-                        <span className="w-4 h-4 rounded bg-[#08254B] text-[#F6B21A] text-[9px] flex items-center justify-center font-black">👑</span>
-                        Primary (Level Discount)
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-bold text-[#E68A00]">
-                        <span className="w-4 h-4 rounded bg-[#FFF8EE] border border-[#E68A00] text-[#E68A00] text-[9px] flex items-center justify-center font-black">👥</span>
-                        Companion ({levelConfig.companionPct}% Off)
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-medium text-gray-500">
-                        <span className="w-4 h-4 rounded bg-white border border-[#EAD8B6]" />
-                        Available
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-medium text-gray-400">
-                        <span className="w-4 h-4 rounded bg-gray-200 border border-gray-300" />
-                        Sold
-                      </span>
-                    </div>
-
-                    <div className="text-right">
-                      <span className="font-bold text-[#5C5156]">Selected Berths: </span>
-                      <span className="font-extrabold text-[#1D1A1C]">
-                        {selectedSeats.length > 0 ? selectedSeats.join(", ") : "None (Tap berths above)"}
-                      </span>
-                    </div>
+                          {/* Game Ride Progress Pips */}
+                          <div className="mt-3.5 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 flex-1">
+                              {Array.from({ length: questMeta.ridesRequired }).map((_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`h-1.5 flex-1 rounded-full transition-colors ${
+                                    isLActive ? "bg-[#F6B21A]" : "bg-white/25 group-hover:bg-[#F39419]/60"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#F6B21A] shrink-0">
+                              Cap ₹{offer.maxCap}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -1433,10 +1716,10 @@ export function JourneyLadderSection() {
                     <div>
                       <span className="text-xs font-extrabold uppercase tracking-wider text-[#1D1A1C] flex items-center gap-2">
                         <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        Exact PNR Breakdown · {operator.name} ({levelConfig.level}: {levelConfig.levelName})
+                        Exact PNR Breakdown · {operator.name} ({levelConfig.level}: {levelConfig.levelName} · {activeRideOption.label})
                       </span>
                       <div className="text-[11px] text-gray-500 font-medium">
-                        {currentRoute.name} • {selectedSeats.length > 0 ? `1 Primary + ${companionDetails.length} Companion${companionDetails.length === 1 ? "" : "s"}` : "No berths selected"}
+                        {currentRoute.name} • {selectedSeats.length > 0 ? `1 Primary (${effectivePrimaryPct}% Off) + ${companionDetails.length} Companion${companionDetails.length === 1 ? "" : "s"} (${levelConfig.companionPct}% Off)` : "No berths selected"}
                       </div>
                     </div>
                     <div className="self-start sm:self-auto">
@@ -1445,6 +1728,52 @@ export function JourneyLadderSection() {
                       </span>
                     </div>
                   </div>
+
+                  {/* Ride-by-Ride Breakdown Selector (L2: Rides 2,3,4 | L3: Rides 5,6,7,8 | L4: Rides 9,10,11,12) */}
+                  {activeLevel !== "L1" && (
+                    <div className="mb-4 rounded-2xl bg-[#FFF8EE] border border-[#F39419]/30 p-3 sm:p-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D1A1C]">
+                          Simulate Ride-by-Ride Progression ({levelConfig.level})
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#B86800]">
+                          {activeRideOption.isMax
+                            ? `🎉 Max ${levelConfig.primaryPct}% Primary Offer Unlocked!`
+                            : `Stepping-stone ride: ${effectivePrimaryPct}% Primary Off · Companions ${levelConfig.companionPct}% Off`}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {rideOptions.map((opt) => {
+                          const isRideActive = activeRideOption.ride === opt.ride;
+                          return (
+                            <button
+                              key={opt.ride}
+                              type="button"
+                              onClick={() => setSelectedRideNumber(opt.ride)}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-1.5 ${
+                                isRideActive
+                                  ? opt.isMax
+                                    ? "bg-[#F39419] text-[#1D1A1C] border-[#E68A00] shadow-sm"
+                                    : "bg-[#1D1A1C] text-[#F6B21A] border-[#1D1A1C] shadow-sm"
+                                  : "bg-white text-[#1D1A1C] border-[#EAD8B6] hover:border-[#F39419]"
+                              }`}
+                            >
+                              <span>{opt.label}</span>
+                              <span
+                                className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                                  isRideActive
+                                    ? "bg-black/15 text-current"
+                                    : "bg-amber-50 text-[#B86800]"
+                                }`}
+                              >
+                                {opt.pct}% Off
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-3 divide-y divide-gray-100">
                     {/* Primary User Seat */}
@@ -1456,7 +1785,7 @@ export function JourneyLadderSection() {
                           </span>
                           <div>
                             <div className="text-xs font-bold text-[#1D1A1C]">
-                              Seat {primarySeatLabel} · {primarySeat?.deck === "LOWER" ? "Lower Deck" : "Upper Deck"} {primarySeat?.isSingle ? "Single Window Berth" : "Double Sharing Berth"} ({levelConfig.primaryPct}% Primary Offer)
+                              Seat {primarySeatLabel} · {primarySeat?.deck === "LOWER" ? "Lower Deck" : "Upper Deck"} {primarySeat?.isSingle ? "Single Window Berth" : "Double Sharing Berth"} ({effectivePrimaryPct}% Primary Offer)
                             </div>
                             <div className="text-[10px] text-gray-500">
                               Base ₹{primarySeatPrice.toFixed(2)} − ₹{primaryDiscount.toFixed(2)} discount (Capped at ₹{levelConfig.maxCap})

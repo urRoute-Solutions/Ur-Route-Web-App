@@ -5,17 +5,57 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, MapPin, Bus, ArrowRight, Star, ArrowLeftRight, SlidersHorizontal, X, Gift, Clock } from "lucide-react";
+import { Search, MapPin, Bus, ArrowRight, Star, ArrowLeftRight, SlidersHorizontal, X, Gift, Clock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AnimatedRouteMapBg } from "@/components/ui/animated-route-map-bg";
 import type { TripSearchItem, TripOffer } from "@/usecases/trips/search-trips.usecase";
 
-type SortKey = "price-asc" | "price-desc" | "duration" | "earliest" | "rating";
+type SortKey = "price-asc" | "price-desc" | "best-offer" | "duration" | "earliest" | "rating";
+type SimLevel = "LEVEL_1" | "LEVEL_2" | "LEVEL_3" | "LEVEL_4";
 type DepartureWindow = "morning" | "afternoon" | "evening" | "night";
 type FleetFilter = "sleeper" | "seater" | "volvo" | "bharatbenz";
 type AmenityFilter = "wifi" | "blanket" | "usb" | "tracking";
+
+const SIM_LEVELS: { key: SimLevel; short: string; label: string }[] = [
+  { key: "LEVEL_1", short: "L1", label: "L1 · Welcome" },
+  { key: "LEVEL_2", short: "L2", label: "L2 · Explorer" },
+  { key: "LEVEL_3", short: "L3", label: "L3 · Loyalty" },
+  { key: "LEVEL_4", short: "L4", label: "L4 · VIP" },
+];
+
+function normalizeSimLevel(raw: string | null): SimLevel {
+  if (!raw) return "LEVEL_1";
+  const upper = raw.toUpperCase();
+  if (upper === "L1" || upper === "LEVEL_1") return "LEVEL_1";
+  if (upper === "L2" || upper === "LEVEL_2") return "LEVEL_2";
+  if (upper === "L3" || upper === "LEVEL_3") return "LEVEL_3";
+  if (upper === "L4" || upper === "LEVEL_4") return "LEVEL_4";
+  return "LEVEL_1";
+}
+
+function computeOfferForLevel(trip: TripSearchItem, simLevel: SimLevel): {
+  offer: TripOffer | undefined;
+  baseRupees: number;
+  savingsRupees: number;
+  netRupees: number;
+} {
+  const baseRupees = Math.round(trip.basePriceMinor / 100);
+  const offer = trip.offers.find((o) => o.level === simLevel) ?? trip.offers[0];
+  let savingsRupees = 0;
+  if (offer) {
+    if (offer.discountType === "PERCENTAGE" && offer.percentage) {
+      const rawDisc = Math.round((baseRupees * offer.percentage) / 100);
+      const cap = offer.maxCapMinor ? Math.round(offer.maxCapMinor / 100) : rawDisc;
+      savingsRupees = Math.min(rawDisc, cap);
+    } else if (offer.discountType === "FLAT" && offer.flatAmountMinor) {
+      savingsRupees = Math.round(offer.flatAmountMinor / 100);
+    }
+  }
+  const netRupees = Math.max(0, baseRupees - savingsRupees);
+  return { offer, baseRupees, savingsRupees, netRupees };
+}
 
 const DEP_WINDOWS: { key: DepartureWindow; label: string; range: string }[] = [
   { key: "morning",   label: "Morning",   range: "06:00 – 12:00" },
@@ -169,7 +209,17 @@ function WaitlistButton({ tripId }: { tripId: string }) {
   );
 }
 
-function TripCard({ trip }: { trip: TripSearchItem }) {
+function TripCard({
+  trip,
+  simLevel,
+  isBestDeal,
+  seatsParam,
+}: {
+  trip: TripSearchItem;
+  simLevel: SimLevel;
+  isBestDeal: boolean;
+  seatsParam: string;
+}) {
   const dep = new Date(trip.departureAt);
   const arr = new Date(trip.arrivalAt);
   const durMins = Math.round((arr.getTime() - dep.getTime()) / 60000);
@@ -197,19 +247,9 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
   const seatsPct   = Math.round((seatsLeft / seatsTotal) * 100);
   const seatsUrgent = seatsLeft <= 5;
 
-  const baseRupees = Math.round(trip.basePriceMinor / 100);
+  const { offer: activeOffer, baseRupees, savingsRupees, netRupees } = computeOfferForLevel(trip, simLevel);
   const anchorRupees = Math.round((baseRupees * 1.18) / 10) * 10;
-  const firstOffer = trip.offers[0];
-  let netRupees = baseRupees;
-  if (firstOffer) {
-    if (firstOffer.discountType === "PERCENTAGE" && firstOffer.percentage) {
-      const rawDisc = Math.round((baseRupees * firstOffer.percentage) / 100);
-      const cap = firstOffer.maxCapMinor ? Math.round(firstOffer.maxCapMinor / 100) : rawDisc;
-      netRupees = Math.max(0, baseRupees - Math.min(rawDisc, cap));
-    } else if (firstOffer.discountType === "FLAT" && firstOffer.flatAmountMinor) {
-      netRupees = Math.max(0, baseRupees - Math.round(firstOffer.flatAmountMinor / 100));
-    }
-  }
+  const simShort = SIM_LEVELS.find((l) => l.key === simLevel)?.short ?? "L1";
 
   return (
     <div className="bg-white/95 backdrop-blur-md rounded-3xl overflow-hidden hover:shadow-xl transition-all group duration-300 relative border border-[#1D1A1C]/10 shadow-sm flex flex-col lg:flex-row">
@@ -231,7 +271,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
               <p className="text-[11px] font-bold text-[#8A7F83] uppercase tracking-wider mt-0.5">
                 {trip.seatType === "SLEEPER" ? "AC Sleeper" : "AC Seater"} · {trip.layout} · {trip.busName}
               </p>
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex flex-wrap items-center gap-2 mt-2">
                 <span className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#5C5156] bg-stone-100/90 px-2.5 py-0.5 rounded-md border border-stone-200/80">
                   E-Ticket
                 </span>
@@ -239,47 +279,52 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
                   <Star className="h-3 w-3 fill-[#F39419] text-[#F39419]" />
                   <span className="text-[11px] font-extrabold text-[#1D1A1C]">{trip.operator.rating.toFixed(1)}</span>
                 </span>
+                {isBestDeal && savingsRupees > 0 && (
+                  <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider">
+                    <Sparkles className="h-3 w-3" /> Best Offer · Save ₹{savingsRupees}
+                  </span>
+                )}
               </div>
             </div>
           </div>
         </div>
 
         {/* Route Timeline */}
-        <div className="flex items-center gap-3 md:gap-5">
-          <div className="text-left min-w-20 shrink-0">
-            <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#1D1A1C]">{depStr}</p>
-            <p className="text-[11px] font-extrabold text-[#1D1A1C] uppercase tracking-wider mt-0.5 truncate">{trip.route.origin}</p>
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 min-w-0">
+          <div className="text-left min-w-0 shrink">
+            <p className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#1D1A1C]">{depStr}</p>
+            <p className="text-[10px] sm:text-[11px] font-extrabold text-[#1D1A1C] uppercase tracking-wider mt-0.5 truncate">{trip.route.origin}</p>
             {firstBoarding && (
-              <p className="text-[10px] font-medium text-[#8A7F83] truncate max-w-[140px]">{firstBoarding}</p>
+              <p className="text-[10px] font-medium text-[#8A7F83] truncate max-w-[100px] sm:max-w-[140px]">{firstBoarding}</p>
             )}
           </div>
 
-          <div className="flex-1 flex flex-col items-center gap-1.5">
-            <p className="text-xs font-bold text-[#5C5156]">{hours}h {String(mins).padStart(2, "0")}m</p>
+          <div className="flex-1 min-w-[60px] flex flex-col items-center gap-1.5">
+            <p className="text-[11px] sm:text-xs font-bold text-[#5C5156] whitespace-nowrap">{hours}h {String(mins).padStart(2, "0")}m</p>
             <div className="relative w-full flex items-center">
               <div className="h-2 w-2 rounded-full bg-[#1D1A1C] shrink-0" />
               <div className="h-[1.5px] flex-1 border-t border-dashed border-[#EAD8B6]" />
-              <div className="mx-1.5 w-7 h-7 rounded-full bg-[#FFF8EE] flex items-center justify-center shrink-0 z-10 shadow-2xs border border-[#F39419]/40">
-                <Bus className="h-3.5 w-3.5 text-[#F39419]" />
+              <div className="mx-1 sm:mx-1.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#FFF8EE] flex items-center justify-center shrink-0 z-10 shadow-2xs border border-[#F39419]/40">
+                <Bus className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#F39419]" />
               </div>
               <div className="h-[1.5px] flex-1 border-t border-dashed border-[#EAD8B6]" />
               <div className="h-2 w-2 rounded-full bg-[#F39419] shrink-0" />
             </div>
             {trip.route.distanceKm && (
-              <p className="text-[10px] font-bold text-[#8A7F83]">{trip.route.distanceKm} km · Direct</p>
+              <p className="text-[10px] font-bold text-[#8A7F83] whitespace-nowrap">{trip.route.distanceKm} km · Direct</p>
             )}
           </div>
 
-          <div className="text-right min-w-20 shrink-0">
-            <div className="inline-flex items-baseline justify-end gap-1.5">
-              <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#1D1A1C]">{arrStr}</p>
+          <div className="text-right min-w-0 shrink">
+            <div className="inline-flex items-baseline justify-end gap-1 sm:gap-1.5 flex-wrap">
+              <p className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[#1D1A1C]">{arrStr}</p>
               {isNextDay && (
-                <span className="text-[10px] font-extrabold text-[#E68A00]">+1 Day</span>
+                <span className="text-[10px] font-extrabold text-[#E68A00] whitespace-nowrap">+1 Day</span>
               )}
             </div>
-            <p className="text-[11px] font-extrabold text-[#1D1A1C] uppercase tracking-wider mt-0.5 truncate">{trip.route.destination}</p>
+            <p className="text-[10px] sm:text-[11px] font-extrabold text-[#1D1A1C] uppercase tracking-wider mt-0.5 truncate">{trip.route.destination}</p>
             {mainDropping && (
-              <p className="text-[10px] font-medium text-[#8A7F83] truncate max-w-[140px] ml-auto">{mainDropping}</p>
+              <p className="text-[10px] font-medium text-[#8A7F83] truncate max-w-[100px] sm:max-w-[140px] ml-auto">{mainDropping}</p>
             )}
           </div>
         </div>
@@ -313,7 +358,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
         )}
 
         {/* Dark Espresso Loyalty Deal Strip */}
-        {firstOffer && (
+        {activeOffer && (
           <div
             className="relative overflow-hidden rounded-2xl py-3 px-4 sm:px-5 flex items-center justify-between gap-3 shadow-inner border border-[#F39419]/25"
             style={{ background: "linear-gradient(135deg, #1D1A1C 0%, #2B2224 100%)" }}
@@ -324,23 +369,29 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#F6B21A]">
-                  UrRoute Loyalty Deal
+                  UrRoute {simShort} Loyalty Deal
                 </p>
                 <p className="text-white font-extrabold text-xs sm:text-sm leading-snug truncate mt-0.5">
-                  {firstOffer.discountType === "PERCENTAGE"
-                    ? `${firstOffer.percentage}% OFF`
-                    : `₹${((firstOffer.flatAmountMinor ?? 0) / 100).toFixed(0)} OFF`}{" "}
+                  {activeOffer.discountType === "PERCENTAGE"
+                    ? `${activeOffer.percentage}% OFF`
+                    : `₹${((activeOffer.flatAmountMinor ?? 0) / 100).toFixed(0)} OFF`}{" "}
                   <span className="font-medium text-[#F7D9C6]/80">
-                    {firstOffer.title}
-                    {firstOffer.maxCapMinor ? ` · up to ₹${(firstOffer.maxCapMinor / 100).toFixed(0)}` : ""}
+                    {activeOffer.title}
+                    {activeOffer.maxCapMinor ? ` · up to ₹${(activeOffer.maxCapMinor / 100).toFixed(0)}` : ""}
                   </span>
                 </p>
               </div>
             </div>
             <div className="hidden sm:flex items-center gap-1 shrink-0">
-              {["L1", "L2", "L3", "L4"].map((l, i) => (
-                <div key={l} className={`rounded-md text-[9px] font-extrabold px-2 py-0.5 ${i === 0 ? "bg-[#F39419] text-[#1D1A1C]" : "bg-white/10 text-white/55"}`}>
-                  {l}
+              {SIM_LEVELS.map(({ key, short }) => (
+                <div
+                  key={key}
+                  className={cn(
+                    "rounded-md text-[9px] font-extrabold px-2 py-0.5 transition-colors",
+                    key === simLevel ? "bg-[#F39419] text-[#1D1A1C]" : "bg-white/10 text-white/55"
+                  )}
+                >
+                  {short}
                 </div>
               ))}
             </div>
@@ -376,7 +427,7 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A7F83]">/ seat</p>
             </div>
             <p className="text-[11px] font-bold text-emerald-700 mt-1">
-              {netRupees < baseRupees ? `With L1 deal: ₹${netRupees} net` : "Before loyalty rebates"}
+              {netRupees < baseRupees ? `With ${simShort} deal: ₹${netRupees} net` : "Before loyalty rebates"}
             </p>
           </div>
 
@@ -395,7 +446,10 @@ function TripCard({ trip }: { trip: TripSearchItem }) {
 
         <div className="w-full">
           {seatsLeft > 0 ? (
-            <Link href={`/book/${trip.id}`} className="block w-full">
+            <Link
+              href={`/book/${trip.id}?level=${simLevel}${seatsParam ? `&seats=${encodeURIComponent(seatsParam)}` : ""}`}
+              className="block w-full"
+            >
               <Button className="w-full font-extrabold gap-2 px-6 h-12 shadow-md hover:shadow-xl transition-all rounded-xl text-xs sm:text-sm uppercase tracking-wider bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C]">
                 Book Now <ArrowRight className="h-4 w-4" />
               </Button>
@@ -464,6 +518,7 @@ function SearchPageInner() {
   const [origin, setOrigin]           = useState(searchParams.get("origin") ?? searchParams.get("from") ?? "");
   const [destination, setDestination] = useState(searchParams.get("destination") ?? searchParams.get("to") ?? "");
   const [date, setDate]               = useState(normalizeIsoDate(searchParams.get("date")));
+  const seatsParam                    = searchParams.get("seats") ?? "";
 
   const [results, setResults]   = useState<TripSearchItem[]>([]);
   const [loading, setLoading]   = useState(false);
@@ -471,6 +526,12 @@ function SearchPageInner() {
   const [places, setPlaces]     = useState<{ origins: string[]; destinations: string[] }>({ origins: [], destinations: [] });
   const [favoriteRoutes, setFavoriteRoutes] = useState<Set<string>>(new Set());
   const [sortKey, setSortKey]       = useState<SortKey>("price-asc");
+  const [simLevel, setSimLevel]     = useState<SimLevel>(() => normalizeSimLevel(searchParams.get("level")));
+  const [bestOffersOnly, setBestOffersOnly] = useState(false);
+  const [operatorFilters, setOperatorFilters] = useState<Set<string>>(() => {
+    const op = searchParams.get("operator");
+    return op ? new Set([op.trim()]) : new Set();
+  });
   const [depWindows, setDepWindows] = useState<Set<DepartureWindow>>(new Set());
   const [fleetFilters, setFleetFilters] = useState<Set<FleetFilter>>(new Set());
   const [amenityFilters, setAmenityFilters] = useState<Set<AmenityFilter>>(new Set());
@@ -535,8 +596,34 @@ function SearchPageInner() {
     setAmenityFilters((prev) => { const next = new Set(prev); if (next.has(a)) next.delete(a); else next.add(a); return next; });
   }
 
+  function toggleOperator(opName: string) {
+    setOperatorFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(opName)) next.delete(opName);
+      else next.add(opName);
+      return next;
+    });
+  }
+
+  const availableOperators = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of results) {
+      counts.set(t.operator.name, (counts.get(t.operator.name) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [results]);
+
   const filtered = useMemo(() => {
     let arr = [...results];
+    if (operatorFilters.size > 0) {
+      const wanted = [...operatorFilters].map((o) => o.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      arr = arr.filter((t) => {
+        const opNorm = t.operator.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return wanted.some((w) => opNorm.includes(w) || w.includes(opNorm));
+      });
+    }
     if (depWindows.size > 0) arr = arr.filter((t) => [...depWindows].some((w) => inWindow(t.departureAt, w)));
     if (fleetFilters.size > 0) {
       arr = arr.filter((t) =>
@@ -559,16 +646,38 @@ function SearchPageInner() {
         });
       });
     }
-    if (sortKey === "price-asc")  arr.sort((a, b) => a.basePriceMinor - b.basePriceMinor);
-    if (sortKey === "price-desc") arr.sort((a, b) => b.basePriceMinor - a.basePriceMinor);
+    if (bestOffersOnly) {
+      arr = arr.filter((t) => computeOfferForLevel(t, simLevel).savingsRupees > 0);
+    }
+    if (sortKey === "best-offer") {
+      arr.sort((a, b) => {
+        const sa = computeOfferForLevel(a, simLevel);
+        const sb = computeOfferForLevel(b, simLevel);
+        if (sb.savingsRupees !== sa.savingsRupees) return sb.savingsRupees - sa.savingsRupees;
+        return sa.netRupees - sb.netRupees;
+      });
+    }
+    if (sortKey === "price-asc")  arr.sort((a, b) => computeOfferForLevel(a, simLevel).netRupees - computeOfferForLevel(b, simLevel).netRupees);
+    if (sortKey === "price-desc") arr.sort((a, b) => computeOfferForLevel(b, simLevel).netRupees - computeOfferForLevel(a, simLevel).netRupees);
     if (sortKey === "duration")   arr.sort((a, b) => (new Date(a.arrivalAt).getTime() - new Date(a.departureAt).getTime()) - (new Date(b.arrivalAt).getTime() - new Date(b.departureAt).getTime()));
     if (sortKey === "earliest")   arr.sort((a, b) => new Date(a.departureAt).getTime() - new Date(b.departureAt).getTime());
     if (sortKey === "rating")     arr.sort((a, b) => b.operator.rating - a.operator.rating);
     return arr;
-  }, [results, sortKey, depWindows, fleetFilters, amenityFilters]);
+  }, [results, sortKey, simLevel, bestOffersOnly, operatorFilters, depWindows, fleetFilters, amenityFilters]);
+
+  const maxSavingsRupees = useMemo(() => {
+    if (filtered.length === 0) return 0;
+    return Math.max(...filtered.map((t) => computeOfferForLevel(t, simLevel).savingsRupees));
+  }, [filtered, simLevel]);
 
   const allPlaces = useMemo(() => [...new Set([...places.origins, ...places.destinations])].sort(), [places]);
-  const filterCount = depWindows.size + fleetFilters.size + amenityFilters.size + (sortKey !== "price-asc" ? 1 : 0);
+  const filterCount =
+    depWindows.size +
+    fleetFilters.size +
+    amenityFilters.size +
+    operatorFilters.size +
+    (bestOffersOnly ? 1 : 0) +
+    (sortKey !== "price-asc" ? 1 : 0);
 
   const lowestFareHint = useMemo(() => {
     if (results.length === 0) return "";
@@ -599,6 +708,7 @@ function SearchPageInner() {
           {(
             [
               { k: "price-asc", label: "Price: Low to High", hint: lowestFareHint },
+              { k: "best-offer", label: "Best Offer: Highest Savings", hint: maxSavingsRupees > 0 ? `Save ₹${maxSavingsRupees}` : "" },
               { k: "price-desc", label: "Price: High to Low", hint: "" },
               { k: "duration", label: "Duration: Shortest", hint: shortestDurHint },
               { k: "earliest", label: "Departure: Earliest", hint: "" },
@@ -615,6 +725,51 @@ function SearchPageInner() {
           ))}
         </div>
       </div>
+
+      {/* OPERATOR */}
+      {availableOperators.length > 0 && (
+        <div className="pt-5 border-t border-stone-100">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#B86800] mb-3">Operator</p>
+          <div className="space-y-2">
+            {availableOperators.map(({ name, count }) => {
+              const opNorm = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+              const checked = [...operatorFilters].some((o) => {
+                const w = o.toLowerCase().replace(/[^a-z0-9]/g, "");
+                return opNorm.includes(w) || w.includes(opNorm);
+              });
+              return (
+                <label key={name} className="flex items-center justify-between cursor-pointer text-xs sm:text-sm font-bold text-[#5C5156] hover:text-[#1D1A1C] transition-colors py-1">
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        if (checked) {
+                          setOperatorFilters((prev) => {
+                            const next = new Set(prev);
+                            for (const item of prev) {
+                              const w = item.toLowerCase().replace(/[^a-z0-9]/g, "");
+                              if (opNorm.includes(w) || w.includes(opNorm)) next.delete(item);
+                            }
+                            return next;
+                          });
+                        } else {
+                          toggleOperator(name);
+                        }
+                      }}
+                      className="w-4 h-4 rounded-sm accent-[#F39419] shrink-0"
+                    />
+                    <span className="truncate">{name}</span>
+                  </span>
+                  <span className="rounded-md bg-stone-50 border border-stone-200/80 px-2 py-0.5 text-[10px] font-mono text-stone-500 shrink-0">
+                    {count}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* DEPARTURE TIME */}
       <div className="pt-5 border-t border-stone-100">
@@ -772,7 +927,14 @@ function SearchPageInner() {
                 <p className="font-editorial text-2xl font-normal text-[#1D1A1C]">Filters</p>
                 {filterCount > 0 && (
                   <button
-                    onClick={() => { setSortKey("price-asc"); setDepWindows(new Set()); setFleetFilters(new Set()); setAmenityFilters(new Set()); }}
+                    onClick={() => {
+                      setSortKey("price-asc");
+                      setBestOffersOnly(false);
+                      setOperatorFilters(new Set());
+                      setDepWindows(new Set());
+                      setFleetFilters(new Set());
+                      setAmenityFilters(new Set());
+                    }}
                     className="text-xs font-bold underline text-[#B86800] hover:text-[#1D1A1C]"
                   >
                     Reset all
@@ -835,8 +997,68 @@ function SearchPageInner() {
               </div>
             )}
 
-            {!loading && filtered.length > 0 && (
+            {!loading && results.length > 0 && (
               <div className="space-y-3">
+                {/* Interactive Level Simulator + Best Offer Filter Bar */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl bg-white/95 backdrop-blur-md border border-[#1D1A1C]/10 px-4 sm:px-5 py-3 shadow-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#B86800] mr-1">
+                      Simulate Level:
+                    </span>
+                    {SIM_LEVELS.map(({ key, short, label }) => {
+                      const active = simLevel === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setSimLevel(key)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-full text-xs font-extrabold transition-all border",
+                            active
+                              ? "bg-[#1D1A1C] text-[#F6B21A] border-[#1D1A1C] shadow-sm"
+                              : "bg-[#FFFDF9] text-[#5C5156] border-[#EAD8B6] hover:border-[#F39419] hover:text-[#1D1A1C]"
+                          )}
+                          title={label}
+                        >
+                          {short}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !bestOffersOnly;
+                        setBestOffersOnly(next);
+                        if (next) setSortKey("best-offer");
+                        else if (sortKey === "best-offer") setSortKey("price-asc");
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all border",
+                        bestOffersOnly || sortKey === "best-offer"
+                          ? "bg-[#F39419] text-[#1D1A1C] border-[#F39419] shadow-sm"
+                          : "bg-[#FFF8EE] text-[#B86800] border-[#F39419]/40 hover:bg-[#F39419]/15"
+                      )}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Best Offers{maxSavingsRupees > 0 ? ` · Up to ₹${maxSavingsRupees} Off` : ""}
+                    </button>
+
+                    {operatorFilters.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setOperatorFilters(new Set())}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-[#1D1A1C] hover:bg-stone-200 transition-colors"
+                      >
+                        <span>{[...operatorFilters].join(", ")}</span>
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl bg-[#FFFDF9] border border-[#EAD8B6]/80 px-4 sm:px-5 py-2.5 text-xs">
                   <div className="flex items-center gap-2 text-[#5C5156]">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF8EE] border border-[#F39419]/30 text-[10px] font-extrabold text-[#B86800]">
@@ -867,11 +1089,44 @@ function SearchPageInner() {
               </div>
             )}
 
+            {!loading && results.length > 0 && filtered.length === 0 && (
+              <div className="text-center py-16 px-6 space-y-3 bg-white/95 backdrop-blur-md rounded-3xl shadow-sm border border-dashed border-[#EAD8B6]">
+                <p className="font-editorial text-2xl text-[#1D1A1C]">No buses match your active filters</p>
+                <p className="text-xs sm:text-sm font-medium text-[#5C5156]">
+                  Try clearing the operator or filter selection to see all {results.length} available buses.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSortKey("price-asc");
+                    setBestOffersOnly(false);
+                    setOperatorFilters(new Set());
+                    setDepWindows(new Set());
+                    setFleetFilters(new Set());
+                    setAmenityFilters(new Set());
+                  }}
+                  className="rounded-full font-bold border-[#EAD8B6]"
+                >
+                  Show All Buses
+                </Button>
+              </div>
+            )}
+
             {!loading && filtered.length > 0 && (
               <div className="space-y-5">
-                {filtered.map((trip) => (
-                  <TripCard key={trip.id} trip={trip} />
-                ))}
+                {filtered.map((trip) => {
+                  const { savingsRupees } = computeOfferForLevel(trip, simLevel);
+                  return (
+                    <TripCard
+                      key={trip.id}
+                      trip={trip}
+                      simLevel={simLevel}
+                      isBestDeal={maxSavingsRupees > 0 && savingsRupees === maxSavingsRupees}
+                      seatsParam={seatsParam}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

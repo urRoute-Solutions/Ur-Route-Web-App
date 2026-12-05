@@ -165,8 +165,24 @@ export function FloatingSearchCapsule({
   const dateInfo = formatDateDisplay(selectedDateObj);
 
   const getCity = (str: string) => str.split(",")[0]?.trim() || str;
-  const currentFromHubs = POPULAR_BOARDING_HUBS[getCity(from)] || POPULAR_BOARDING_HUBS["Chennai"]!;
-  const currentToHubs = POPULAR_BOARDING_HUBS[getCity(to)] || POPULAR_BOARDING_HUBS["Coimbatore"]!;
+  const currentFromHubs = from.trim() ? (POPULAR_BOARDING_HUBS[getCity(from)] ?? []) : [];
+  const currentToHubs = to.trim() ? (POPULAR_BOARDING_HUBS[getCity(to)] ?? []) : [];
+  const MAJOR_DESTINATIONS = [
+    "Chennai",
+    "Coimbatore",
+    "Bengaluru",
+    "Madurai",
+    "Hyderabad",
+    "Mysore",
+    "Trichy",
+    "Pondicherry",
+    "Salem",
+    "Mumbai",
+    "Pune",
+  ];
+  const filteredDestinations = to.trim()
+    ? MAJOR_DESTINATIONS.filter((c) => c.toLowerCase().includes(to.trim().toLowerCase()))
+    : MAJOR_DESTINATIONS;
 
   return (
     <div ref={containerRef} className="relative z-30 w-full max-w-5xl mx-auto px-4">
@@ -324,28 +340,32 @@ export function FloatingSearchCapsule({
       {/* 1. FROM POPOVER */}
       {activePopover === "from" && (
         <div className="absolute left-4 right-4 md:right-auto md:left-6 top-full mt-2.5 md:top-16 md:mt-0 md:w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#5C5156] mb-3">
-            Popular Boarding Hubs
-          </p>
-          <div className="flex flex-col gap-1.5">
-            {currentFromHubs.map((hub) => (
-              <button
-                key={hub}
-                type="button"
-                onClick={() => {
-                  setFrom(hub);
-                  setActivePopover(null);
-                }}
-                className="flex items-center justify-between p-2 rounded-xl text-left text-xs font-bold text-[#1D1A1C] hover:bg-[#FFF8EE] hover:text-[#F39419] transition-colors"
-              >
-                <span className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#8A7F83]" /> {hub}
-                </span>
-                <Check className={`h-3.5 w-3.5 ${from === hub ? "text-[#F39419]" : "opacity-0"}`} />
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 pt-3 border-t border-gray-100">
+          {currentFromHubs.length > 0 && (
+            <>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#5C5156] mb-3">
+                Popular Boarding Hubs
+              </p>
+              <div className="flex flex-col gap-1.5 mb-3 pb-3 border-b border-gray-100">
+                {currentFromHubs.map((hub) => (
+                  <button
+                    key={hub}
+                    type="button"
+                    onClick={() => {
+                      setFrom(hub);
+                      setActivePopover(null);
+                    }}
+                    className="flex items-center justify-between p-2 rounded-xl text-left text-xs font-bold text-[#1D1A1C] hover:bg-[#FFF8EE] hover:text-[#F39419] transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5 text-[#8A7F83]" /> {hub}
+                    </span>
+                    <Check className={`h-3.5 w-3.5 ${from === hub ? "text-[#F39419]" : "opacity-0"}`} />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div>
             <span className="text-[11px] text-[#8A7F83]">Or select major city:</span>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {["Chennai", "Coimbatore", "Bangalore", "Madurai", "Salem"].map((c) => (
@@ -370,44 +390,53 @@ export function FloatingSearchCapsule({
       {activePopover === "to" && (
         <div className="absolute left-4 right-4 md:right-auto md:left-64 top-full mt-2.5 md:top-16 md:mt-0 md:w-80 rounded-3xl bg-white p-5 shadow-2xl border border-gray-100 z-50">
           <p className="text-xs font-bold uppercase tracking-wider text-[#5C5156] mb-3">
-            Popular Dropping Hubs
+            Major Destination Cities
           </p>
-          <div className="flex flex-col gap-1.5">
-            {currentToHubs.map((hub) => (
+          <div className="flex flex-wrap gap-1.5">
+            {(filteredDestinations.length > 0 ? filteredDestinations : MAJOR_DESTINATIONS).map((c) => (
               <button
-                key={hub}
+                key={c}
                 type="button"
                 onClick={() => {
-                  setTo(hub);
+                  setTo(c);
                   setActivePopover(null);
                 }}
-                className="flex items-center justify-between p-2 rounded-xl text-left text-xs font-bold text-[#1D1A1C] hover:bg-[#FFF8EE] hover:text-[#F39419] transition-colors"
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                  to.trim().toLowerCase() === c.toLowerCase()
+                    ? "bg-[#F39419] text-[#1D1A1C]"
+                    : "bg-[#FFF8EE] text-[#1D1A1C] hover:bg-[#F39419] hover:text-[#1D1A1C]"
+                }`}
               >
-                <span className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#8A7F83]" /> {hub}
-                </span>
-                <Check className={`h-3.5 w-3.5 ${to === hub ? "text-[#F39419]" : "opacity-0"}`} />
+                {c}
               </button>
             ))}
           </div>
-          <div className="mt-3 pt-3 border-t border-gray-100">
-            <span className="text-[11px] text-[#8A7F83]">Or select major destination:</span>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {["Coimbatore", "Chennai", "Mysore", "Trichy", "Pondicherry"].map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => {
-                    setTo(c);
-                    setActivePopover(null);
-                  }}
-                  className="rounded-full bg-[#FFF8EE] px-2.5 py-1 text-[11px] font-bold text-[#1D1A1C] hover:bg-[#F39419] hover:text-white transition-colors"
-                >
-                  {c}
-                </button>
-              ))}
+
+          {currentToHubs.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-gray-100">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A7F83] mb-2">
+                {getCity(to)} Dropping Hubs
+              </p>
+              <div className="flex flex-col gap-1">
+                {currentToHubs.map((hub) => (
+                  <button
+                    key={hub}
+                    type="button"
+                    onClick={() => {
+                      setTo(hub);
+                      setActivePopover(null);
+                    }}
+                    className="flex items-center justify-between p-2 rounded-xl text-left text-xs font-bold text-[#1D1A1C] hover:bg-[#FFF8EE] hover:text-[#F39419] transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5 text-[#8A7F83]" /> {hub}
+                    </span>
+                    <Check className={`h-3.5 w-3.5 ${to === hub ? "text-[#F39419]" : "opacity-0"}`} />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 

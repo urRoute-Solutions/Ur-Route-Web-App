@@ -47,7 +47,7 @@ function discountText(o: OfferInfo) {
 
 // ── Step indicator ────────────────────────────────────────────────────────────
 function StepBar({ step }: { step: number }) {
-  const steps = ["Your Deal", "Choose Seats", "Passenger Details"];
+  const steps = ["Choose Seats", "Passenger Details", "Checkout"];
   return (
     <div className="flex items-center gap-0 mb-8 max-w-xl mx-auto">
       {steps.map((s, i) => {
@@ -86,11 +86,12 @@ function StepBar({ step }: { step: number }) {
 
 // ── Step 1: Your Deal ─────────────────────────────────────────────────────────
 function StepDeal({
-  trip, offers, progress, onNext,
+  trip, offers, progress, simulatedLevel, onNext,
 }: {
   trip: TripInfo;
   offers: OfferInfo[];
   progress: RewardProgress | null;
+  simulatedLevel: string | null;
   onNext: () => void;
 }) {
   const dep = new Date(trip.departureAt);
@@ -107,6 +108,10 @@ function StepDeal({
   const completedTrips = progress?.completedTrips ?? 0;
   const activeOffer = offers.find((o) => o.level === userLevel) ?? offers[0];
   const levelMeta = LEVEL_META[userLevel] ?? LEVEL_META["LEVEL_1"]!;
+  const simOffer = simulatedLevel && simulatedLevel !== userLevel
+    ? offers.find((o) => o.level === simulatedLevel) ?? null
+    : null;
+  const simMeta = simulatedLevel ? LEVEL_META[simulatedLevel] ?? null : null;
 
   return (
     <div className="space-y-6">
@@ -172,6 +177,14 @@ function StepDeal({
             <p className="text-[#F7D9C6]/85 text-xs sm:text-sm mt-1 font-medium leading-relaxed">
               Applies directly to your seat · Travel companions receive {activeOffer.groupBonusPerHead}% off each
             </p>
+            {simOffer && simMeta && (
+              <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white/10 border border-[#F6B21A]/35 px-3.5 py-2 text-xs text-[#FFF8EE]">
+                <Sparkles className="h-3.5 w-3.5 text-[#F6B21A] shrink-0" />
+                <span>
+                  Simulating <strong>{simMeta.label}</strong> ({discountText(simOffer)} · {simOffer.groupBonusPerHead}% companion off) — unlocks as you ride
+                </span>
+              </div>
+            )}
 
             {activeOffer.description && (
               <p className="text-[#F7D9C6]/65 text-xs mt-1.5 italic">{activeOffer.description}</p>
@@ -359,15 +372,15 @@ function chunkRows<T>(arr: T[], size = 3): T[][] {
 }
 
 function StepSeats({
-  trip, selectedSeats, offers, progress, onToggle, onNext, onBack,
+  trip, selectedSeats, offers, progress, initialSimLevel, onToggle, onNext,
 }: {
   trip: TripInfo;
   selectedSeats: string[];
   offers: OfferInfo[];
   progress: RewardProgress | null;
+  initialSimLevel: string | null;
   onToggle: (label: string) => void;
   onNext: () => void;
-  onBack: () => void;
 }) {
   const isSleeper = trip.seatType === "SLEEPER";
   const bySeatNum = (a: SeatInfo, b: SeatInfo) => seatNum(a.label) - seatNum(b.label);
@@ -382,6 +395,8 @@ function StepSeats({
   // not a generic grid of buttons.
   function SeatPod({ seat, seater = false }: { seat: SeatInfo; seater?: boolean }) {
     const sel = selectedSeats.includes(seat.label);
+    const selIdx = selectedSeats.indexOf(seat.label);
+    const isPrimarySeat = selIdx === 0;
     const priceRupees = Math.round(seat.priceMinor / 100);
     return (
       <button
@@ -441,9 +456,17 @@ function StepSeats({
           <span className="absolute top-0.5 right-0.5 z-10 text-[7px] leading-none">♀</span>
         )}
         {sel && (
-          <span className="absolute top-0.5 right-0.5 z-10 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#1D1A1C]">
-            <CheckCircle className="h-2.5 w-2.5 text-[#F6B21A]" />
-          </span>
+          <>
+            <span className={cn(
+              "absolute top-0.5 left-0.5 z-10 rounded px-1 py-0.2 text-[7px] font-black uppercase leading-tight",
+              isPrimarySeat ? "bg-[#1D1A1C] text-[#F6B21A]" : "bg-emerald-600 text-white"
+            )}>
+              {isPrimarySeat ? "1st" : "-2%"}
+            </span>
+            <span className="absolute top-0.5 right-0.5 z-10 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#1D1A1C]">
+              <CheckCircle className="h-2.5 w-2.5 text-[#F6B21A]" />
+            </span>
+          </>
         )}
       </button>
     );
@@ -496,7 +519,57 @@ function StepSeats({
   }
 
   const userLevel = progress?.currentLevel ?? "LEVEL_1";
-  const activeOffer = offers.find((o) => o.level === userLevel) ?? offers[0];
+  const [simLevel, setSimLevel] = useState<string>(
+    initialSimLevel && LEVEL_ORDER.includes(initialSimLevel) ? initialSimLevel : userLevel
+  );
+  const [selectedRideNumber, setSelectedRideNumber] = useState<number>(() => {
+    const startLvl = initialSimLevel && LEVEL_ORDER.includes(initialSimLevel) ? initialSimLevel : userLevel;
+    if (startLvl === "LEVEL_2") return 2;
+    if (startLvl === "LEVEL_3") return 5;
+    if (startLvl === "LEVEL_4") return 9;
+    return 1;
+  });
+
+  function selectSimLevel(lvl: string) {
+    setSimLevel(lvl);
+    if (lvl === "LEVEL_1") setSelectedRideNumber(1);
+    else if (lvl === "LEVEL_2") setSelectedRideNumber(2);
+    else if (lvl === "LEVEL_3") setSelectedRideNumber(5);
+    else if (lvl === "LEVEL_4") setSelectedRideNumber(9);
+  }
+
+  const activeOffer = offers.find((o) => o.level === simLevel) ?? offers.find((o) => o.level === userLevel) ?? offers[0];
+  const simMeta = LEVEL_META[simLevel] ?? LEVEL_META["LEVEL_1"]!;
+  const userMeta = LEVEL_META[userLevel] ?? LEVEL_META["LEVEL_1"]!;
+  const isSimulatingLockedLevel = LEVEL_ORDER.indexOf(simLevel) > LEVEL_ORDER.indexOf(userLevel);
+
+  const maxOfferBadge = activeOffer ? discountText(activeOffer) : "Special";
+  const rideOptions: { ride: number; label: string; pct: number | null; isMax: boolean }[] =
+    simLevel === "LEVEL_1"
+      ? [{ ride: 1, label: "Ride 1 (Welcome)", pct: activeOffer?.percentage ?? null, isMax: true }]
+      : simLevel === "LEVEL_2"
+      ? [
+          { ride: 2, label: "Ride 2", pct: 5, isMax: false },
+          { ride: 3, label: "Ride 3", pct: 5, isMax: false },
+          { ride: 4, label: `Ride 4 · Max ${maxOfferBadge}`, pct: activeOffer?.percentage ?? null, isMax: true },
+        ]
+      : simLevel === "LEVEL_3"
+      ? [
+          { ride: 5, label: "Ride 5", pct: 5, isMax: false },
+          { ride: 6, label: "Ride 6", pct: 5, isMax: false },
+          { ride: 7, label: "Ride 7", pct: 5, isMax: false },
+          { ride: 8, label: `Ride 8 · Max ${maxOfferBadge}`, pct: activeOffer?.percentage ?? null, isMax: true },
+        ]
+      : [
+          { ride: 9, label: "Ride 9", pct: 5, isMax: false },
+          { ride: 10, label: "Ride 10", pct: 5, isMax: false },
+          { ride: 11, label: "Ride 11", pct: 5, isMax: false },
+          { ride: 12, label: "Ride 12", pct: 5, isMax: false },
+          { ride: 13, label: `Ride 13 · Max ${maxOfferBadge}`, pct: activeOffer?.percentage ?? null, isMax: true },
+        ];
+
+  const activeRideOption = rideOptions.find((r) => r.ride === selectedRideNumber) ?? rideOptions[0]!;
+
   const selectedSeatObjs = selectedSeats
     .map((label) => trip.seats.find((s) => s.label === label))
     .filter(Boolean) as SeatInfo[];
@@ -504,24 +577,86 @@ function StepSeats({
   const primarySeatPrice = selectedSeatObjs[0]?.priceMinor ?? trip.basePriceMinor;
   const guestCount = Math.max(0, selectedSeats.length - 1);
 
+  let primaryDiscMinor = 0;
+  let companionDiscMinor = 0;
   let estDiscountMinor = 0;
   if (selectedSeats.length > 0 && activeOffer) {
-    let pDisc = 0;
-    if (activeOffer.discountType === "PERCENTAGE" && activeOffer.percentage) {
-      pDisc = Math.round(primarySeatPrice * (activeOffer.percentage / 100));
+    if (!activeRideOption.isMax && activeRideOption.pct) {
+      primaryDiscMinor = Math.round(primarySeatPrice * (activeRideOption.pct / 100));
+    } else if (activeOffer.discountType === "PERCENTAGE" && activeOffer.percentage) {
+      primaryDiscMinor = Math.round(primarySeatPrice * (activeOffer.percentage / 100));
     } else if (activeOffer.discountType === "FLAT" && activeOffer.flatAmountMinor) {
-      pDisc = activeOffer.flatAmountMinor;
+      primaryDiscMinor = activeOffer.flatAmountMinor;
     }
-    const cRate = activeOffer.groupBonusPerHead > 0 ? activeOffer.groupBonusPerHead : 2;
+    const cRate = 2;
     const heads = activeOffer.groupBonusMaxHeads ? Math.min(guestCount, activeOffer.groupBonusMaxHeads) : guestCount;
-    const cDisc = guestCount > 0 ? Math.round(primarySeatPrice * (cRate / 100) * heads) : 0;
-    const raw = pDisc + cDisc;
+    companionDiscMinor = guestCount > 0 ? Math.round(primarySeatPrice * (cRate / 100) * heads) : 0;
+    const raw = primaryDiscMinor + companionDiscMinor;
     estDiscountMinor = activeOffer.maxCapMinor !== null ? Math.min(raw, activeOffer.maxCapMinor) : raw;
   }
   const estNetMinor = Math.max(0, baseTotalMinor - estDiscountMinor);
+  const completedTrips = progress?.completedTrips ?? 0;
+
+  const userIdx = LEVEL_ORDER.indexOf(userLevel);
+  const nextLevelKey = userIdx >= 0 && userIdx < LEVEL_ORDER.length - 1 ? LEVEL_ORDER[userIdx + 1]! : null;
+  const nextOffer = nextLevelKey ? offers.find((o) => o.level === nextLevelKey) ?? null : null;
+  const nextMeta = nextLevelKey ? LEVEL_META[nextLevelKey] ?? null : null;
+  const userOffer = offers.find((o) => o.level === userLevel) ?? offers[0] ?? null;
+  const tripsNeededForNext = nextOffer ? Math.max(1, nextOffer.unlockTripNumber - completedTrips) : 0;
+  const questPct = nextOffer && nextOffer.unlockTripNumber > 0
+    ? Math.min(100, Math.round((completedTrips / nextOffer.unlockTripNumber) * 100))
+    : 100;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="space-y-7">
+      {/* ── COMPACT TOP QUEST PROGRESS STRIP (VISIBLE IMMEDIATELY ABOVE SEAT MAP) ── */}
+      <div className="rounded-2xl bg-[#1D1A1C] text-white px-4 sm:px-5 py-3.5 border border-[#F39419]/30 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F39419] text-[#1D1A1C] font-black text-xs shadow-sm">
+            {userMeta.tag}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-extrabold text-[#F6B21A] uppercase tracking-wider">
+                {userMeta.label}
+              </span>
+              {userOffer && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/15">
+                  {discountText(userOffer)} Active
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[#F7D9C6]/80 truncate mt-0.5">
+              {nextOffer && nextMeta
+                ? `Next Milestone: ${nextMeta.tag} (${discountText(nextOffer)}) · ${tripsNeededForNext} ride${tripsNeededForNext !== 1 ? "s" : ""} away`
+                : "Champion VIP Tier · Cycles back to L3 after completion"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {nextOffer && (
+            <div className="hidden sm:flex items-center gap-2 w-36">
+              <div className="h-2 flex-1 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#F39419] to-[#F6B21A] transition-all duration-500"
+                  style={{ width: `${Math.max(8, questPct)}%` }}
+                />
+              </div>
+              <span className="text-[10px] font-extrabold text-[#F6B21A] tabular-nums">{questPct}%</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => document.getElementById("quest-simulator")?.scrollIntoView({ behavior: "smooth" })}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-[#F39419] text-white hover:text-[#1D1A1C] border border-white/15 text-[11px] font-extrabold transition-colors"
+          >
+            <Sparkles className="h-3 w-3" /> Simulate Tiers
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* ── LEFT COLUMN: LEGEND + SIDE-BY-SIDE DECKS ── */}
       <div className="lg:col-span-8 space-y-5">
         {/* Legend */}
@@ -624,24 +759,277 @@ function StepSeats({
             )}
 
             <div className="flex flex-col gap-2.5 pt-2">
+              {!isSimulatingLockedLevel && (
+                <div className="rounded-2xl bg-gradient-to-r from-[#FFF8EE] to-[#FFF3E0] border border-[#F39419]/30 px-3.5 py-2.5 flex items-center gap-2 text-[11px] text-[#1D1A1C]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#E68A00] shrink-0" />
+                  <span className="font-bold">
+                    {nextOffer && nextMeta
+                      ? `+1 Ride XP · Counts toward ${nextMeta.tag} (${discountText(nextOffer)})`
+                      : "VIP Ride · Earns Champion perks & L3 cycle lock"}
+                  </span>
+                </div>
+              )}
+              {isSimulatingLockedLevel && (
+                <div className="rounded-2xl bg-[#FFF8EE] border border-[#F39419]/40 p-3 text-[11px] text-[#5C5156] space-y-2">
+                  <p className="flex items-start gap-1.5 font-bold text-[#1D1A1C]">
+                    <Lock className="h-3.5 w-3.5 text-[#E68A00] shrink-0 mt-0.5" />
+                    <span>
+                      You&apos;re simulating <strong>{simMeta.label}</strong> (not unlocked yet).
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selectSimLevel(userLevel)}
+                    className="w-full py-1.5 px-3 rounded-full bg-[#1D1A1C] hover:bg-[#F39419] text-[#F6B21A] hover:text-[#1D1A1C] text-[11px] font-extrabold transition-colors"
+                  >
+                    Switch back to {userMeta.tag} to Book
+                  </button>
+                </div>
+              )}
               <Button
                 onClick={onNext}
-                disabled={selectedSeats.length === 0}
-                className="w-full font-extrabold text-sm gap-2 rounded-full py-5.5 shadow-md bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C]"
+                disabled={selectedSeats.length === 0 || isSimulatingLockedLevel}
+                className="w-full font-extrabold text-sm gap-2 rounded-full py-5.5 shadow-md bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Continue to Details <ChevronRight className="h-4 w-4" />
-              </Button>
-              <Button
-                onClick={onBack}
-                variant="outline"
-                className="w-full rounded-full py-5 font-bold bg-white border-[#1D1A1C]/15 text-[#1D1A1C] hover:bg-[#FFF8EE]"
-              >
-                ← Back to Your Deal
+                {isSimulatingLockedLevel ? (
+                  <>
+                    <Lock className="h-4 w-4" /> Unlock {simMeta.tag} to Book
+                  </>
+                ) : (
+                  <>
+                    Continue to Details <ChevronRight className="h-4 w-4" />
+                  </>
+                )}
               </Button>
             </div>
           </div>
         </div>
       </aside>
+      </div>
+
+      {/* ── GAME LEVEL QUEST REWARDS (TAP TO SIMULATE YOUR FARE) ── */}
+      {offers.length > 0 && (
+        <div
+          id="quest-simulator"
+          className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-[0_20px_50px_-15px_rgba(29,26,28,0.38)] border border-[#F39419]/30"
+          style={{ background: "linear-gradient(135deg, #161415 0%, #241E20 55%, #332520 100%)" }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[#F6B21A] mb-2">
+                <Sparkles className="h-3 w-3" /> {trip.operator.name} · Game Level Quest Rewards
+              </span>
+              <h2 className="font-editorial text-2xl sm:text-3xl font-normal text-white tracking-tight">
+                Tap a Level Card to Unlock &amp; Simulate Your Fare
+              </h2>
+            </div>
+            <span className="text-xs font-extrabold text-[#F6B21A] shrink-0">
+              Active: {simMeta.label}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {offers.map((offer) => {
+              const meta = LEVEL_META[offer.level] ?? LEVEL_META["LEVEL_1"]!;
+              const isSimulating = simLevel === offer.level;
+              const isUserHere = userLevel === offer.level;
+              return (
+                <button
+                  key={offer.level}
+                  type="button"
+                  onClick={() => selectSimLevel(offer.level)}
+                  className={cn(
+                    "text-left rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3",
+                    isSimulating
+                      ? "bg-[#2A2220] border-[#F6B21A] ring-2 ring-[#F6B21A]/30 shadow-lg"
+                      : "bg-white/5 border-white/10 hover:border-white/30 hover:bg-white/8"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1.5 flex-wrap mb-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-[#F39419] text-[#1D1A1C] text-[10px] font-black">
+                        {meta.tag}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {isUserHere && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold uppercase">
+                            You Are Here
+                          </span>
+                        )}
+                        {LEVEL_ORDER.indexOf(offer.level) > LEVEL_ORDER.indexOf(userLevel) && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/15 text-[9px] font-extrabold uppercase">
+                            <Lock className="h-2.5 w-2.5" /> Locked
+                          </span>
+                        )}
+                        {isSimulating && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#F6B21A]/20 text-[#F6B21A] border border-[#F6B21A]/40 text-[9px] font-extrabold uppercase">
+                            Simulating
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-xl sm:text-2xl font-black text-[#F6B21A] tracking-tight">
+                      {discountText(offer).toUpperCase()}
+                    </p>
+                    <p className="text-xs font-extrabold text-white mt-0.5">{offer.title}</p>
+                    {offer.description && (
+                      <p className="text-[11px] text-[#F7D9C6]/75 mt-1 leading-relaxed line-clamp-2">
+                        {offer.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-bold text-white/60">
+                    <span>+2% companion</span>
+                    <span>{offer.maxCapMinor ? `CAP ₹${Math.round(offer.maxCapMinor / 100)}` : "NO CAP"}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── EXACT PNR / FARE BREAKDOWN ── */}
+      <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#1D1A1C]/10 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#1D1A1C] flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              Exact PNR Breakdown · {trip.operator.name} ({simMeta.label} · {activeRideOption.label})
+            </p>
+            <p className="text-xs text-[#5C5156] mt-0.5">
+              {trip.route.origin} → {trip.route.destination} · {selectedSeats.length} Seat{selectedSeats.length !== 1 ? "s" : ""} selected
+              {simLevel !== userLevel && (
+                <span className="ml-1.5 text-[#B86800] font-bold">
+                  (Previewing {simMeta.tag} · Your current unlocked tier is {userMeta.tag} with {completedTrips} ride{completedTrips !== 1 ? "s" : ""})
+                </span>
+              )}
+            </p>
+          </div>
+          <span className="inline-flex items-center self-start sm:self-center px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
+            Total Saved: ₹{Math.round(estDiscountMinor / 100)}
+          </span>
+        </div>
+
+        {/* Ride-by-Ride Progression Simulator (L2: Rides 2,3,4 | L3: Rides 5,6,7,8 | L4: Rides 9,10,11,12,13) */}
+        {simLevel !== "LEVEL_1" && (
+          <div className="rounded-2xl bg-[#FFF8EE] border border-[#F39419]/30 p-3.5 sm:p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D1A1C]">
+                Simulate Ride-by-Ride Progression ({simMeta.tag})
+              </span>
+              <span className="text-[11px] font-semibold text-[#B86800]">
+                {activeRideOption.isMax
+                  ? `👑 Milestone Ride: Max ${maxOfferBadge} Primary Offer Unlocked!`
+                  : `Stepping-stone perk: ${activeRideOption.pct}% Off + ${activeRideOption.ride % 2 === 0 ? "Priority Boarding" : "Free Seat Swap"} · Companions 2% Off`}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {rideOptions.map((opt) => {
+                const isRideActive = activeRideOption.ride === opt.ride;
+                return (
+                  <button
+                    key={opt.ride}
+                    type="button"
+                    onClick={() => setSelectedRideNumber(opt.ride)}
+                    className={cn(
+                      "px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-1.5",
+                      isRideActive
+                        ? opt.isMax
+                          ? "bg-[#F39419] text-[#1D1A1C] border-[#E68A00] shadow-sm"
+                          : "bg-[#1D1A1C] text-[#F6B21A] border-[#1D1A1C] shadow-sm"
+                        : "bg-white text-[#1D1A1C] border-[#EAD8B6] hover:border-[#F39419]"
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                    {!opt.isMax && opt.pct && (
+                      <span
+                        className={cn(
+                          "text-[10px] px-1.5 py-0.5 rounded-md",
+                          isRideActive ? "bg-black/15 text-current" : "bg-amber-50 text-[#B86800]"
+                        )}
+                      >
+                        {opt.pct}% Off
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100 text-xs">
+          <div className="rounded-2xl bg-[#FFFDF9] border border-[#EAD8B6]/70 p-3.5">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7F83]">Primary Traveler</p>
+            <p className="text-sm font-extrabold text-[#1D1A1C] mt-1">
+              {selectedSeats.length > 0 ? `₹${Math.round(primarySeatPrice / 100)}` : "Select a seat"}
+            </p>
+            <p className="text-[11px] font-bold text-emerald-700 mt-0.5">
+              {activeOffer
+                ? `${!activeRideOption.isMax && activeRideOption.pct ? `${activeRideOption.pct}% off` : discountText(activeOffer)} (₹${Math.round(primaryDiscMinor / 100)} saved)`
+                : "No offer"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[#FFFDF9] border border-[#EAD8B6]/70 p-3.5">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A7F83]">Companions ({guestCount})</p>
+            <p className="text-sm font-extrabold text-[#1D1A1C] mt-1">
+              ₹{Math.round((baseTotalMinor - (selectedSeats.length > 0 ? primarySeatPrice : 0)) / 100)}
+            </p>
+            <p className="text-[11px] font-bold text-emerald-700 mt-0.5">
+              {guestCount > 0 && activeOffer
+                ? `2% off each (₹${Math.round(companionDiscMinor / 100)} saved)`
+                : "Add co-traveler seats for 2% companion bonus"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[#FFF8EE] border border-[#F39419]/40 p-3.5">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#B86800]">Estimated Net Payable</p>
+            <p className="text-xl font-black text-[#1D1A1C] mt-0.5">₹{Math.round(estNetMinor / 100)}</p>
+            <p className="text-[11px] font-medium text-[#5C5156]">
+              Base ₹{Math.round(baseTotalMinor / 100)} − ₹{Math.round(estDiscountMinor / 100)} deal
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── OPERATOR TERMS & CONDITIONS ── */}
+      <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#1D1A1C]/10 p-5 sm:p-6 shadow-xs space-y-3">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#1D1A1C] flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[#F39419] shrink-0" />
+          {trip.operator.name} · Terms &amp; Conditions
+        </p>
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-[#5C5156] leading-relaxed">
+          <li className="flex items-start gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F39419] mt-1.5 shrink-0" />
+            <span>
+              <strong>Margin Protection Caps:</strong> Discounts are capped per PNR according to each loyalty tier (e.g.,{" "}
+              {offers.filter((o) => o.maxCapMinor).map((o) => `${LEVEL_META[o.level]?.tag ?? o.level}: ₹${Math.round((o.maxCapMinor ?? 0) / 100)}`).join(", ") || "standard operator caps"}).
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F39419] mt-1.5 shrink-0" />
+            <span>
+              <strong>Companion Policy:</strong> Co-passengers booked on the same PNR receive the tier&apos;s companion rebate automatically.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F39419] mt-1.5 shrink-0" />
+            <span>
+              <strong>L4 Cycle Guarantee &amp; Frozen Status:</strong> Completed Level 4 rides cycle back to Level 3 indefinitely and never expire or demote.
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F39419] mt-1.5 shrink-0" />
+            <span>
+              <strong>Boarding &amp; Cancellation:</strong> Carry a valid photo ID matching the passenger details. Instant e-ticket &amp; live GPS tracking are included.
+            </span>
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -676,7 +1064,7 @@ function StepPassengers({
     }
   }
 
-  const colleagueRate = activeOffer && activeOffer.groupBonusPerHead > 0 ? activeOffer.groupBonusPerHead : 2;
+  const colleagueRate = 2;
   let colleagueDiscountMinor = 0;
   if (guestCount > 0) {
     const heads = activeOffer?.groupBonusMaxHeads ? Math.min(guestCount, activeOffer.groupBonusMaxHeads) : guestCount;
@@ -817,10 +1205,14 @@ const CONFETTI_COLORS = ["bg-[#F6B21A]", "bg-[#08254B]", "bg-[#E68A00]", "bg-eme
 function CelebrationOverlay({
   savingsMinor,
   offerTitle,
+  questSummary,
+  questPct,
   onView,
 }: {
   savingsMinor: number;
   offerTitle: string;
+  questSummary?: string;
+  questPct?: number;
   onView: () => void;
 }) {
   const [displayCount, setDisplayCount] = useState(0);
@@ -910,6 +1302,24 @@ function CelebrationOverlay({
               </p>
             </div>
 
+            {questSummary && (
+              <div className="rounded-2xl bg-[#1D1A1C] text-white p-3.5 text-left space-y-2 border border-[#F39419]/40">
+                <div className="flex items-center justify-between text-[11px] font-extrabold text-[#F6B21A]">
+                  <span className="flex items-center gap-1.5">
+                    <Trophy className="h-3.5 w-3.5" /> +1 Ride Quest Progress
+                  </span>
+                  <span>{questPct ?? 100}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#F39419] to-[#F6B21A] transition-all duration-1000"
+                    style={{ width: `${Math.max(12, questPct ?? 100)}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-[#F7D9C6]/85 font-medium">{questSummary}</p>
+              </div>
+            )}
+
             <div className="space-y-2">
               <div className="h-2 rounded-full bg-[#FFF8EE] border border-[#EAD8B6] overflow-hidden">
                 <div
@@ -979,7 +1389,7 @@ export default function BookTripPage() {
   }, [tripId]);
 
   useEffect(() => {
-    if (step !== 1) return;
+    if (step !== 0) return;
     const interval = setInterval(() => {
       fetch(`/api/trips/${tripId}`)
         .then((r) => r.json())
@@ -1047,7 +1457,7 @@ export default function BookTripPage() {
           primaryDiscountMinor = activeOffer.flatAmountMinor;
         }
       }
-      const colleagueRate = activeOffer && activeOffer.groupBonusPerHead > 0 ? activeOffer.groupBonusPerHead : 2;
+      const colleagueRate = 2;
       let colleagueDiscountMinor = 0;
       if (guestCount > 0) {
         const heads = activeOffer?.groupBonusMaxHeads ? Math.min(guestCount, activeOffer.groupBonusMaxHeads) : guestCount;
@@ -1067,10 +1477,28 @@ export default function BookTripPage() {
   }
 
   if (celebration) {
+    const curLvl = progress?.currentLevel ?? "LEVEL_1";
+    const curTrips = (progress?.completedTrips ?? 0) + 1;
+    const curIdx = LEVEL_ORDER.indexOf(curLvl);
+    const nxtKey = curIdx >= 0 && curIdx < LEVEL_ORDER.length - 1 ? LEVEL_ORDER[curIdx + 1]! : null;
+    const nxtOffer = nxtKey ? offers.find((o) => o.level === nxtKey) ?? null : null;
+    const nxtMeta = nxtKey ? LEVEL_META[nxtKey] ?? null : null;
+    const rem = nxtOffer ? Math.max(0, nxtOffer.unlockTripNumber - curTrips) : 0;
+    const pct = nxtOffer && nxtOffer.unlockTripNumber > 0
+      ? Math.min(100, Math.round((curTrips / nxtOffer.unlockTripNumber) * 100))
+      : 100;
+    const qSummary = nxtOffer && nxtMeta
+      ? rem === 0
+        ? `${nxtMeta.tag} (${discountText(nxtOffer)}) Unlocked on your next trip!`
+        : `${rem} more ride${rem !== 1 ? "s" : ""} to unlock ${nxtMeta.tag} (${discountText(nxtOffer)})`
+      : "Champion VIP · Cycles to L3 indefinitely!";
+
     return (
       <CelebrationOverlay
         savingsMinor={celebration.savingsMinor}
         offerTitle={celebration.offerTitle}
+        questSummary={qSummary}
+        questPct={pct}
         onView={() => router.push(`/bookings/${celebration.bookingId}`)}
       />
     );
@@ -1090,14 +1518,11 @@ export default function BookTripPage() {
   }
   if (!trip) return <div className="p-10 text-[#1D1A1C] font-bold">Trip not found.</div>;
 
-  const stepLabels = ["Your Deal", "Choose Seats", "Passenger Details"];
+  const stepLabels = ["Choose Seats", "Passenger Details", "Checkout"];
 
   return (
     <div className="min-h-screen relative overflow-hidden pb-24">
-      <div className={cn(
-        "mx-auto w-full px-4 sm:px-6 py-8 relative z-10 transition-all",
-        step === 0 ? "max-w-3xl" : "max-w-6xl"
-      )}>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 relative z-10 transition-all">
         {/* Back to search */}
         <button
           onClick={() => {
@@ -1124,25 +1549,17 @@ export default function BookTripPage() {
         <StepBar step={step} />
 
         {step === 0 && (
-          <StepDeal
-            trip={trip}
-            offers={offers}
-            progress={progress}
-            onNext={() => setStep(1)}
-          />
-        )}
-        {step === 1 && (
           <StepSeats
             trip={trip}
             selectedSeats={selectedSeats}
             offers={offers}
             progress={progress}
+            initialSimLevel={LEVEL_ORDER.includes((searchParams.get("level") ?? "").toUpperCase()) ? (searchParams.get("level") ?? "").toUpperCase() : null}
             onToggle={toggleSeat}
-            onNext={() => setStep(2)}
-            onBack={() => setStep(0)}
+            onNext={() => setStep(1)}
           />
         )}
-        {step === 2 && (
+        {step === 1 && (
           <StepPassengers
             trip={trip}
             selectedSeats={selectedSeats}
@@ -1151,7 +1568,7 @@ export default function BookTripPage() {
             progress={progress}
             onChange={updatePassenger}
             onSubmit={handleSubmit}
-            onBack={() => setStep(1)}
+            onBack={() => setStep(0)}
             submitting={submitting}
           />
         )}

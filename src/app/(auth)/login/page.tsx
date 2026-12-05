@@ -2,9 +2,9 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { loginSchema, type LoginInput } from "@/validators/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,15 @@ function routeForRole(role: string): string {
   return "/dashboard";
 }
 
-export default function LoginPage() {
+function safeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  return null;
+}
+
+function LoginPageInner() {
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
   const [tab, setTab] = useState<Tab>("password");
 
   return (
@@ -43,7 +51,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <GoogleButton redirectTo="/dashboard" />
+      <GoogleButton redirectTo={nextPath ?? "/dashboard"} />
 
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-stone-200" />
@@ -71,14 +79,14 @@ export default function LoginPage() {
         ))}
       </div>
 
-      {tab === "password" && <PasswordForm />}
-      {tab === "email-otp" && <EmailOtpForm />}
-      {tab === "phone" && <PhoneAuth redirectTo="/dashboard" />}
+      {tab === "password" && <PasswordForm nextPath={nextPath} />}
+      {tab === "email-otp" && <EmailOtpForm nextPath={nextPath} />}
+      {tab === "phone" && <PhoneAuth redirectTo={nextPath ?? "/dashboard"} />}
 
       <p className="text-center text-xs sm:text-sm font-medium text-[#5C5156] pt-2">
         New to UrRoute?{" "}
         <Link
-          href="/register"
+          href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
           className="font-bold text-[#B86800] hover:text-[#1D1A1C] hover:underline transition-colors"
         >
           Create an account
@@ -88,7 +96,15 @@ export default function LoginPage() {
   );
 }
 
-function PasswordForm() {
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-sm text-[#5C5156]">Loading…</div>}>
+      <LoginPageInner />
+    </Suspense>
+  );
+}
+
+function PasswordForm({ nextPath }: { nextPath: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
@@ -110,7 +126,7 @@ function PasswordForm() {
       setError(json.error?.message ?? "Login failed");
       return;
     }
-    router.push(routeForRole(json.data?.user?.role ?? "TRAVELER"));
+    router.push(nextPath ?? routeForRole(json.data?.user?.role ?? "TRAVELER"));
   }
 
   return (
@@ -173,7 +189,7 @@ function PasswordForm() {
   );
 }
 
-function EmailOtpForm() {
+function EmailOtpForm({ nextPath }: { nextPath: string | null }) {
   const router = useRouter();
   const [otpStep, setOtpStep] = useState<"email" | "code">("email");
   const [otpEmail, setOtpEmail] = useState("");
@@ -228,7 +244,7 @@ function EmailOtpForm() {
         setError(json.error?.message ?? "Verification failed");
         return;
       }
-      router.push(routeForRole(json.data?.user?.role ?? "TRAVELER"));
+      router.push(nextPath ?? routeForRole(json.data?.user?.role ?? "TRAVELER"));
     } finally {
       setLoading(false);
     }

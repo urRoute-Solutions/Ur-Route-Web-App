@@ -28,6 +28,7 @@ const PROTECTED: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/operator", roles: ["OPERATOR"] },
   { prefix: "/dashboard", roles: ["TRAVELER"] },
+  { prefix: "/book", roles: ["TRAVELER"] },
 ];
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -60,7 +61,7 @@ export async function middleware(req: NextRequest) {
 
   if (!principal) {
     const login = new URL("/login", req.url);
-    login.searchParams.set("next", pathname);
+    login.searchParams.set("next", `${pathname}${req.nextUrl.search}`);
     return NextResponse.redirect(login);
   }
 
