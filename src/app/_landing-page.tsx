@@ -5,6 +5,7 @@ import { CustomCursor } from "@/components/home/custom-cursor";
 import { LuxuryHeader } from "@/components/home/luxury-header";
 import { HeroHaloCarousel } from "@/components/home/hero-halo-carousel";
 import { FloatingSearchCapsule } from "@/components/home/floating-search-capsule";
+import { HighwayRoadRibbon } from "@/components/home/highway-road-ribbon";
 import { LuxuryRoutesGrid } from "@/components/home/luxury-routes-grid";
 import { RouteDetailModal } from "@/components/home/route-detail-modal";
 import { JourneyLadderSection } from "@/components/home/journey-ladder-section";
@@ -36,9 +37,12 @@ export function LandingPage() {
       <HeroHaloCarousel />
 
       {/* 4. Floating Glassmorphic Search Capsule (Overlaps Hero bottom) */}
-      <div className="-mt-8 md:-mt-12 relative z-30 mb-8">
+      <div className="-mt-8 md:-mt-12 relative z-30 mb-4 sm:mb-6">
         <FloatingSearchCapsule initialFrom="Chennai" initialTo="Coimbatore" />
       </div>
+
+      {/* 4b. Animated Milestone Highway Ribbon */}
+      <HighwayRoadRibbon />
 
       {/* 5. Recommended Stays & Routes Grid Section */}
       <section id="stays">

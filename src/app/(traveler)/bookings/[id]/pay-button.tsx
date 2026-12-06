@@ -73,7 +73,11 @@ export function PayButton({ bookingId, amountMinor }: { bookingId: string; amoun
   }
 
   return (
-    <Button onClick={handlePay} disabled={loading} className="gap-2 bg-action hover:bg-action/90 text-action-foreground">
+    <Button
+      onClick={handlePay}
+      disabled={loading}
+      className="w-full h-12 rounded-full gap-2 bg-[#1D1A1C] hover:bg-[#F39419] text-white hover:text-[#1D1A1C] font-extrabold shadow-md hover:shadow-lg transition-all"
+    >
       <CreditCard className="h-4 w-4" />
       {loading ? "Loading…" : `Pay ₹${(amountMinor / 100).toFixed(0)}`}
     </Button>
