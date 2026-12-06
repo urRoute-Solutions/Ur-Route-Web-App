@@ -8,14 +8,16 @@ import { z } from "zod";
  * surfacing as a cryptic `undefined` deep in a request. Client-exposed vars
  * (NEXT_PUBLIC_*) are validated separately and may be absent server-side.
  */
+const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
+
 const serverSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
-  APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_URL: z.preprocess(emptyToUndefined, z.string().url().default("http://localhost:3000")),
 
   DATABASE_URL: z.string().min(1),
-  DIRECT_URL: z.string().min(1).optional(),
+  DIRECT_URL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
@@ -25,10 +27,10 @@ const serverSchema = z.object({
   // Dedicated secret for the cron-triggered routes (/api/cron/*) — kept
   // separate from the JWT secrets so rotating one never silently affects
   // the other, and so a leaked cron secret can't be used to forge sessions.
-  CRON_SECRET: z.string().min(16).optional(),
+  CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
 
-  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
-  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
+  UPSTASH_REDIS_REST_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  UPSTASH_REDIS_REST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
 
   // Razorpay — empty string treated same as absent (uses placeholder in dev)
   RAZORPAY_KEY_ID: z.string().optional().transform((v) => v || "rzp_test_placeholder"),

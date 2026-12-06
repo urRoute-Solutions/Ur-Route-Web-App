@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/lib/redis";
 import { RateLimitError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 
 /**
  * Sliding-window rate limiting backed by Upstash.
@@ -47,6 +48,14 @@ export async function enforceRateLimit(
 ): Promise<void> {
   const rl = limiter(bucket);
   if (!rl) return;
-  const { success } = await rl.limit(identifier);
+  let success = true;
+  try {
+    ({ success } = await rl.limit(identifier));
+  } catch (error) {
+    // Degrade gracefully if Upstash is misconfigured or unreachable so auth/API
+    // routes don't 500 when Redis has an outage.
+    logger.warn("Rate limiter unavailable; skipping check", { bucket, error });
+    return;
+  }
   if (!success) throw new RateLimitError();
 }

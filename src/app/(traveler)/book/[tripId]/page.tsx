@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Bus, ArrowRight, Users, CheckCircle, Lock, ChevronRight, ArrowLeft, Gift, Trophy, Crown, Sparkles, CheckCircle2, ShieldCheck, Ticket, User, Star, MapPin, Clock, CircleDot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatedRouteMapBg } from "@/components/ui/animated-route-map-bg";
+import { BusDetailsTabs, type ReviewSummary } from "@/components/booking/bus-details-tabs";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface SeatInfo { id: string; label: string; deck: string; isBooked: boolean; isLadies: boolean; priceMinor: number }
@@ -372,9 +373,10 @@ function chunkRows<T>(arr: T[], size = 3): T[][] {
 }
 
 function StepSeats({
-  trip, selectedSeats, offers, progress, initialSimLevel, onToggle, onNext,
+  trip, reviewSummary, selectedSeats, offers, progress, initialSimLevel, onToggle, onNext,
 }: {
   trip: TripInfo;
+  reviewSummary: ReviewSummary | null;
   selectedSeats: string[];
   offers: OfferInfo[];
   progress: RewardProgress | null;
@@ -996,6 +998,9 @@ function StepSeats({
         </div>
       </div>
 
+      {/* ── BUS DETAILS, BOARDING/DROPPING & REVIEWS ── */}
+      <BusDetailsTabs trip={trip} reviewSummary={reviewSummary} />
+
       {/* ── OPERATOR TERMS & CONDITIONS ── */}
       <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#1D1A1C]/10 p-5 sm:p-6 shadow-xs space-y-3">
         <p className="text-xs font-extrabold uppercase tracking-wider text-[#1D1A1C] flex items-center gap-2">
@@ -1351,6 +1356,7 @@ export default function BookTripPage() {
 
   const [step, setStep] = useState(0);
   const [trip, setTrip] = useState<TripInfo | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
   const [offers, setOffers] = useState<OfferInfo[]>([]);
   const [progress, setProgress] = useState<RewardProgress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1375,6 +1381,7 @@ export default function BookTripPage() {
     ]).then(([tripJson]) => {
       const t = tripJson.data?.trip ?? null;
       setTrip(t);
+      setReviewSummary(tripJson.data?.reviewSummary ?? null);
       if (t?.operator?.id) {
         Promise.all([
           fetch(`/api/operators/${t.operator.id}/offer-templates`).then((r) => r.ok ? r.json() : null),
@@ -1551,6 +1558,7 @@ export default function BookTripPage() {
         {step === 0 && (
           <StepSeats
             trip={trip}
+            reviewSummary={reviewSummary}
             selectedSeats={selectedSeats}
             offers={offers}
             progress={progress}
